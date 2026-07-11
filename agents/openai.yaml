@@ -1,0 +1,4 @@
+interface:
+  display_name: "���ҵķ�ʽ����������"
+  short_description: "��������ѧϰ��ִ�и��˿����Ķ�ϰ�ߣ��ص㽲�����ķ���������߼�"
+  default_prompt: "Use $read-methods-my-way to learn my reading habits from paired papers and notes, then explain a new paper method in my preferred way."

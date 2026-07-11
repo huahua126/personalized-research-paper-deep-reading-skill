@@ -1,0 +1,148 @@
+{
+  "profile_version": "1.0",
+  "profile_name": "个人科研方法阅读档案",
+  "core_goal": "把论文中的抽象方法转化为为什么提出、如何运行、为什么有效、如何完成任务的通俗因果过程。",
+  "source_pairs": [
+    {
+      "id": "sample-pair-01",
+      "paper": "Towards Patch-Based Noise Compression for Adversarial Attack Against Transformer-Based Visual Tracking",
+      "notes_kind": "用户理解文档",
+      "purpose": "仅作为阅读习惯证据，不保存其技术机制为通用规则"
+    }
+  ],
+  "rules": [
+    {
+      "id": "context-before-method",
+      "category": "ordering",
+      "rule": "先用少量内容确定具体任务、对象和操作条件，再进入论文方法。",
+      "scope": "global",
+      "origin": ["explicit", "observed"],
+      "confidence": "high",
+      "evidence": ["sample-pair-01:先解释目标跟踪任务"]
+    },
+    {
+      "id": "abstract-as-preview",
+      "category": "ordering",
+      "rule": "把摘要解释成通俗预览，回答研究问题、方法轮廓和困难，不逐句翻译。",
+      "scope": "global",
+      "origin": ["explicit"],
+      "confidence": "high",
+      "evidence": []
+    },
+    {
+      "id": "intro-causal-chain",
+      "category": "reasoning",
+      "rule": "将 Introduction 重组为现有处理、具体不足、产生原因、后果、作者思考、解决设计和有效性依据的连续因果链。",
+      "scope": "global",
+      "origin": ["explicit", "observed"],
+      "confidence": "high",
+      "evidence": ["sample-pair-01:从模型结构连接到局部噪声难以生效"]
+    },
+    {
+      "id": "separate-gap-from-mechanism",
+      "category": "selection",
+      "rule": "区分领域研究空白与方法能够直接解决的机制缺陷，并优先展开后者。",
+      "scope": "global",
+      "origin": ["observed"],
+      "confidence": "medium",
+      "evidence": ["sample-pair-01:分别记录研究不足和全局加噪机制不足"]
+    },
+    {
+      "id": "consequence-first",
+      "category": "reasoning",
+      "rule": "把抽象局限落到可观察后果，再解释作者为何设计对应模块。",
+      "scope": "global",
+      "origin": ["explicit", "observed"],
+      "confidence": "high",
+      "evidence": ["sample-pair-01:突出噪声冗余、查询增加和隐蔽性不足"]
+    },
+    {
+      "id": "module-necessity-first",
+      "category": "method",
+      "rule": "解释每个模块前先回答为什么需要它、它对应什么问题以及作者的思考。",
+      "scope": "global",
+      "origin": ["explicit", "observed"],
+      "confidence": "high",
+      "evidence": ["sample-pair-01:以如何解决三个后果作为方法入口"]
+    },
+    {
+      "id": "trace-handoffs",
+      "category": "method",
+      "rule": "明确模块的输入、处理、输出以及输出如何成为下一步的输入或约束。",
+      "scope": "global",
+      "origin": ["explicit", "observed"],
+      "confidence": "high",
+      "evidence": ["sample-pair-01:关注上一帧结果如何初始化下一帧"]
+    },
+    {
+      "id": "three-layer-explanation",
+      "category": "granularity",
+      "rule": "复杂方法保留正式解释、通俗解释和具体示例三层，允许按需展开。",
+      "scope": "global",
+      "origin": ["explicit"],
+      "confidence": "high",
+      "evidence": []
+    },
+    {
+      "id": "numeric-formula-example",
+      "category": "formula",
+      "rule": "重要公式除变量说明外还要解释出现原因、变量来源、计算过程、结果用途；上下文充分时给出可复核数值例子。",
+      "scope": "global",
+      "origin": ["explicit"],
+      "confidence": "high",
+      "evidence": []
+    },
+    {
+      "id": "sample-centered-flow",
+      "category": "visual",
+      "rule": "用一个具体样本贯穿方法流程，展示中间状态、判断、循环和最终任务结果，不复刻抽象框架图。",
+      "scope": "global",
+      "origin": ["explicit", "observed"],
+      "confidence": "high",
+      "evidence": ["sample-pair-01:自行绘制车辆样本两阶段流程"]
+    },
+    {
+      "id": "natural-chinese",
+      "category": "language",
+      "rule": "使用简单自然的中文，术语首次出现时解释；先讲原因再讲结论，不照搬英文句式。",
+      "scope": "global",
+      "origin": ["explicit", "observed"],
+      "confidence": "high",
+      "evidence": ["sample-pair-01:使用背景、局限、方法和如何解决等功能性标题"]
+    },
+    {
+      "id": "evidence-and-uncertainty",
+      "category": "evidence",
+      "rule": "重要解释关联页码、章节、公式或图号；区分原文、推断和辅助示例，无法确定时明确标注。",
+      "scope": "global",
+      "origin": ["explicit"],
+      "confidence": "high",
+      "evidence": []
+    },
+    {
+      "id": "experiments-secondary",
+      "category": "omission",
+      "rule": "默认不评价实验质量、不详解表格和指标；仅在方法变量、输入或实现细节需要时引用实验设置。",
+      "scope": "global",
+      "origin": ["explicit", "observed"],
+      "confidence": "high",
+      "evidence": ["sample-pair-01:理解文档未展开实验结果"]
+    },
+    {
+      "id": "related-reading-by-method-signature",
+      "category": "search",
+      "rule": "先理解任务条件、问题和核心机制，再构造检索式；推荐真实且关系明确的前置、替代或后续工作。",
+      "scope": "global",
+      "origin": ["explicit"],
+      "confidence": "high",
+      "evidence": []
+    }
+  ],
+  "interaction_preferences": [
+    "允许按章节或模块逐步阅读",
+    "支持再通俗一点",
+    "支持给一个具体数值例子",
+    "支持画出这一模块的数据流",
+    "支持解释它与上一模块的关系"
+  ]
+}
