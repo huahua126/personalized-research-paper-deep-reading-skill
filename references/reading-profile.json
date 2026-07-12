@@ -1,7 +1,9 @@
 {
-  "profile_version": "2.0",
+  "profile_version": "3.0",
   "profile_name": "personalized-research-paper-deep-reading-skill",
+  "profile_status": "fixed-workflow",
   "core_goal": "基于当前论文原文，按照问题、原因、作者思路、设计、运行、衔接和整体作用的个人思考逻辑链，逐步讲清论文方法。",
+  "runtime_policy": "执行预设阅读规则，不从论文、用户笔记或运行时反馈中学习、推断或更新阅读偏好。规则优化由维护者在评估输出后手动修改仓库文件。",
   "evidence_types": [
     "direct_statement",
     "supported_interpretation",
@@ -9,198 +11,130 @@
     "not_stated",
     "external"
   ],
-  "stable_scopes": [
+  "rule_scopes": [
     "global",
     "domain:adversarial-attacks"
-  ],
-  "source_pairs": [
-    {
-      "id": "sample-pair-01",
-      "paper": "Towards Patch-Based Noise Compression for Adversarial Attack Against Transformer-Based Visual Tracking",
-      "notes_kind": "用户理解文档",
-      "purpose": "仅作为阅读操作的证据，不把论文中的模型、变量、模块或攻击机制保存为通用规则"
-    }
   ],
   "rules": [
     {
       "id": "original-text-first",
       "category": "evidence",
-      "rule": "所有核心解释先回到当前论文原文；领域常识不能替作者补充原因、步骤、变量含义或有效性机制。",
       "scope": "global",
-      "origin": ["explicit"],
-      "confidence": "high",
-      "evidence": []
+      "rule": "所有核心解释先回到当前论文原文；领域常识不能替作者补充原因、步骤、变量含义或有效性机制。"
     },
     {
       "id": "acknowledge-not-stated",
       "category": "evidence",
-      "rule": "原文没有说明或证据不足时，主动写明论文未说明或根据当前原文无法确定。",
       "scope": "global",
-      "origin": ["explicit"],
-      "confidence": "high",
-      "evidence": []
+      "rule": "原文没有说明或证据不足时，主动写明论文未说明或根据当前原文无法确定。"
     },
     {
       "id": "cautious-interpretation-language",
       "category": "language",
-      "rule": "多处原文支持但作者未直接表述的理解必须标为谨慎理解，并使用限制性语言。",
       "scope": "global",
-      "origin": ["explicit"],
-      "confidence": "high",
-      "evidence": []
+      "rule": "多处原文支持但作者未直接表述的理解必须标为谨慎理解，并使用限制性语言。"
     },
     {
       "id": "context-before-method",
       "category": "ordering",
-      "rule": "先确定论文的具体任务、对象、输入输出、条件、约束和目标，再进入方法。",
       "scope": "global",
-      "origin": ["explicit", "observed"],
-      "confidence": "high",
-      "evidence": ["sample-pair-01:先解释目标跟踪任务"]
+      "rule": "先确定论文的具体任务、对象、输入输出、条件、约束和目标，再进入方法。"
     },
     {
       "id": "abstract-boundary",
       "category": "ordering",
-      "rule": "摘要只解释摘要已经说明的问题、困难、方法轮廓和目标，不从后续章节提前补充细节。",
       "scope": "global",
-      "origin": ["explicit"],
-      "confidence": "high",
-      "evidence": []
+      "rule": "摘要只解释摘要已经说明的问题、困难、方法轮廓和目标，不从后续章节提前补充细节。"
     },
     {
       "id": "intro-causal-chain-with-gaps",
       "category": "reasoning",
-      "rule": "Introduction 优先组织为现有方法、不足、原因、后果、作者思路、解决方向、设计和有效性，但缺失节点必须保留为 not_stated。",
       "scope": "global",
-      "origin": ["explicit", "observed"],
-      "confidence": "high",
-      "evidence": ["sample-pair-01:从模型结构连接到攻击困难"]
+      "rule": "Introduction 优先组织为现有方法、不足、原因、后果、作者思路、解决方向、设计和有效性，但缺失节点必须保留为 not_stated。"
     },
     {
       "id": "cause-first",
       "category": "reasoning",
-      "rule": "优先解释问题为什么产生和造成什么后果，再解释结论与设计。",
       "scope": "global",
-      "origin": ["explicit", "observed"],
-      "confidence": "high",
-      "evidence": ["sample-pair-01:先写背景和局限再进入方法"]
+      "rule": "优先解释问题为什么产生和造成什么后果，再解释结论与设计。"
     },
     {
       "id": "method-priority",
       "category": "selection",
-      "rule": "把阅读重点放在作者解决思路、整体方法和核心创新的实际运行过程，而不是贡献名称或实验结果。",
       "scope": "global",
-      "origin": ["explicit", "observed"],
-      "confidence": "high",
-      "evidence": ["sample-pair-01:以如何解决具体后果作为方法入口"]
+      "rule": "把阅读重点放在作者解决思路、整体方法和核心创新的实际运行过程，而不是贡献名称或实验结果。"
     },
     {
       "id": "module-position-and-handoff",
       "category": "method",
-      "rule": "解释模块在整体方法中的位置，并明确上一模块输出、当前输入、当前输出和下一步用途。",
       "scope": "global",
-      "origin": ["explicit", "observed"],
-      "confidence": "high",
-      "evidence": ["sample-pair-01:关注上一帧结果如何成为下一帧输入"]
+      "rule": "解释模块在整体方法中的位置，并明确上一模块输出、当前输入、当前输出和下一步用途。"
     },
     {
       "id": "input-process-output",
       "category": "method",
-      "rule": "复杂模块按照输入来源、真实处理顺序、输出和下游使用方式展开，避免只复述模块名称。",
       "scope": "global",
-      "origin": ["explicit"],
-      "confidence": "high",
-      "evidence": []
+      "rule": "复杂模块按照输入来源、真实处理顺序、输出和下游使用方式展开，避免只复述模块名称。"
     },
     {
       "id": "reason-status-required",
       "category": "evidence",
-      "rule": "模块提出原因必须标记为 explicit、supported_interpretation 或 not_stated；不强制作者提供完整动机。",
       "scope": "global",
-      "origin": ["explicit"],
-      "confidence": "high",
-      "evidence": []
+      "rule": "模块提出原因必须标记为 explicit、supported_interpretation 或 not_stated；不强制作者提供完整动机。"
     },
     {
       "id": "effectiveness-status-required",
       "category": "evidence",
-      "rule": "模块为什么有效必须标记为 explicit、supported_interpretation 或 not_stated，不通过实验提升或领域常识补充机制。",
       "scope": "global",
-      "origin": ["explicit"],
-      "confidence": "high",
-      "evidence": []
+      "rule": "模块为什么有效必须标记为 explicit、supported_interpretation 或 not_stated，不通过实验提升或领域常识补充机制。"
     },
     {
       "id": "three-layer-explanation",
       "category": "granularity",
-      "rule": "复杂方法支持正式解释、通俗解释和具体示例三层；通俗层只改变表达，示例层不能添加技术步骤。",
       "scope": "global",
-      "origin": ["explicit"],
-      "confidence": "high",
-      "evidence": []
+      "rule": "复杂方法支持正式解释、通俗解释和具体示例三层；通俗层只改变表达，示例层不能添加技术步骤。"
     },
     {
       "id": "formula-position-and-origin",
       "category": "formula",
-      "rule": "先确定公式在方法中的位置，再解释输入、变量来源、计算、输出和后续用途；未定义变量必须明确指出。",
       "scope": "global",
-      "origin": ["explicit"],
-      "confidence": "high",
-      "evidence": []
+      "rule": "先确定公式在方法中的位置，再解释输入、变量来源、计算、输出和后续用途；未定义变量必须明确指出。"
     },
     {
       "id": "numeric-example-optional",
       "category": "formula",
-      "rule": "仅在变量定义、范围、运算和输入输出关系充分时构造可复核数值例子；信息不足时不强行举例。",
       "scope": "global",
-      "origin": ["explicit"],
-      "confidence": "high",
-      "evidence": []
+      "rule": "仅在变量定义、范围、运算和输入输出关系充分时构造可复核数值例子；信息不足时不强行举例。"
     },
     {
       "id": "sample-centered-flow",
       "category": "visual",
-      "rule": "用一个具体样本贯穿已确认的方法步骤，展示中间状态、模块传递、判断、循环和最终结果。",
       "scope": "global",
-      "origin": ["explicit", "observed"],
-      "confidence": "high",
-      "evidence": ["sample-pair-01:自行绘制车辆样本两阶段流程"]
+      "rule": "用一个具体样本贯穿已确认的方法步骤，展示中间状态、模块传递、判断、循环和最终结果。"
     },
     {
       "id": "natural-chinese",
       "category": "language",
-      "rule": "使用简单自然的中文，术语首次出现时解释，复杂过程拆成小步骤，无法确认时直接承认。",
       "scope": "global",
-      "origin": ["explicit", "observed"],
-      "confidence": "high",
-      "evidence": ["sample-pair-01:使用背景、局限、方法和如何解决等功能性标题"]
+      "rule": "使用简单自然的中文，术语首次出现时解释，复杂过程拆成小步骤，无法确认时直接承认。"
     },
     {
       "id": "experiments-support-method-only",
       "category": "omission",
-      "rule": "实验内容只用于确认方法变量、输入、参数、循环、约束或实现细节，不展开结果评价。",
       "scope": "global",
-      "origin": ["explicit", "observed"],
-      "confidence": "high",
-      "evidence": ["sample-pair-01:理解文档未展开实验结果"]
+      "rule": "实验内容只用于确认方法变量、输入、参数、循环、约束或实现细节，不展开结果评价。"
     },
     {
       "id": "adversarial-task-coordinates",
       "category": "domain-reading",
-      "rule": "对抗攻击论文优先确认权限、模型反馈、模态、受攻击模型、任务、目标、攻击形式、约束、更新与停止条件；每项都以当前论文为依据。",
       "scope": "domain:adversarial-attacks",
-      "origin": ["explicit"],
-      "confidence": "high",
-      "evidence": []
+      "rule": "对抗攻击论文优先确认权限、模型反馈、模态、受攻击模型、任务、目标、攻击形式、约束、更新与停止条件；每项都以当前论文为依据。"
     },
     {
       "id": "related-reading-on-request",
       "category": "search",
-      "rule": "仅在用户明确要求时，根据当前论文的方法签名检索并核验真实相关论文。",
       "scope": "global",
-      "origin": ["explicit"],
-      "confidence": "high",
-      "evidence": []
+      "rule": "仅在用户明确要求时，根据当前论文的方法签名检索并核验真实相关论文。"
     }
   ],
   "interaction_preferences": [

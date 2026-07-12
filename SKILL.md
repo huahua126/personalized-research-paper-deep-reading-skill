@@ -1,11 +1,13 @@
 ---
 name: personalized-research-paper-deep-reading-skill
-description: Read and explain research papers from their original text by following a personalized reasoning chain. Use when Codex needs to learn reading habits from a source-paper and user-notes pair, establish task coordinates, explain an abstract without importing later details, reconstruct an Introduction problem chain, trace method modules and handoffs, explain formulas with optional verified examples, mark what the paper does not state, create a sample-centered flow, or recommend verified related papers. Includes an evidence-grounded adversarial-attack adapter while keeping the core workflow domain-independent.
+description: Read and explain research papers from their original text by following a predefined personalized reasoning workflow. Use when Codex needs to establish task coordinates, explain an abstract without importing later details, reconstruct an Introduction problem chain, trace method modules and handoffs, explain formulas with optional verified examples, mark what the paper does not state, create a sample-centered flow, or recommend verified related papers. Includes an evidence-grounded adversarial-attack adapter while keeping the core workflow reusable across method-centered papers.
 ---
 
 # personalized-research-paper-deep-reading-skill
 
-Explain the current paper from its original text according to the user's reasoning habits. Optimize for understanding why the problem exists, how the authors respond, how the method runs, and how module outputs complete the task.
+Execute the personalized reading workflow already defined in this Skill and `references/reading-profile.json`. Explain the current paper from its original text. Optimize for understanding why the problem exists, how the authors respond, how the method runs, and how module outputs complete the task.
+
+Treat the reading profile as fixed configuration. Do not infer reading preferences from the current paper, compare the paper with user notes, create profile candidates, or update the profile from feedback during execution. Workflow changes are made outside the Skill by manually editing its files after reviewing real outputs.
 
 Never complete a logical chain with domain knowledge alone. Use exactly these evidence types:
 
@@ -17,12 +19,10 @@ Never complete a logical chain with domain knowledge alone. Use exactly these ev
 
 For `supported_interpretation`, use limiting language such as “结合前后文可以理解为……”. For `not_stated`, say “论文未说明” or “根据当前原文无法确定”. Do not present either as an author claim.
 
-## Choose the mode
+## Supported usage
 
-1. **Read a paper**: Extract and map the current paper, load `references/reading-profile.json`, and follow the staged workflow below.
-2. **Learn the profile**: Compare a source paper with the user's understanding notes. Read `references/profile-learning.md`; propose profile candidates without silently overwriting stable rules.
-3. **Deepen one part**: Reuse the current paper model and expand only the requested module, formula, flow, or handoff.
-4. **Update the profile**: Convert explicit feedback into reviewable rule candidates with scope and confidence.
+1. **Read a paper**: Extract and map the current paper, load the fixed workflow in `references/reading-profile.json`, and follow the staged process below.
+2. **Deepen one part**: Reuse the current paper evidence and expand only the requested module, formula, flow, or handoff.
 
 Load `references/domain-adversarial-attacks.md` only for adversarial attack or robustness papers. Load `references/formula-and-example.md` when important formulas appear. Load `references/search-and-recommendation.md` only when the user explicitly requests related papers.
 
@@ -141,4 +141,4 @@ Before delivery:
 - keep formula examples optional and validate arithmetic when present;
 - keep experiments subordinate to method understanding;
 - verify external paper metadata and links from real sources;
-- confirm no sample-paper mechanism has become a global reading rule.
+- confirm the adversarial-attack adapter has not added mechanisms absent from the current paper.
