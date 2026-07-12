@@ -40,7 +40,7 @@
 - `uncertainties`
 - `related_reading`
 
-其中 `abstract_preview`、`intro_chain`、`formulas`、`sample_flow` 和 `related_reading` 缺失时只产生 warning，不会使分析失效。
+其中 `abstract_preview`、`intro_chain`、`formulas` 和 `sample_flow` 缺失时只产生 warning，不会使分析失效。`related_reading` 仅在用户明确要求检索相关阅读时使用，缺失或为空不产生 warning；字段存在时仍检查其数据类型。
 
 ## 方法模块的可选字段
 

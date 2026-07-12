@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 STATUS_VALUES = {"explicit", "not_stated", "not_applicable"}
+DISCLAIMER = "用于辅助理解的示例，并非论文中的真实实验数据。"
 MODULE_OPTIONAL_FIELDS = ("input", "process", "output", "next", "role", "reason")
 MODULE_DESCRIPTION_FIELDS = ("description", "process", "formal", "plain", "summary", "role")
 PAIRED_STATUS_FIELDS = {
@@ -61,7 +62,8 @@ def field_content(value: Any) -> Any:
 def missing_warning(label: str) -> str:
     return (
         f"{label} 当前未提供。请检查论文原文：原文明示时补充；"
-        "原文未说明时标记 not_stated；不要自行推断。"
+        "原文未说明时标记 not_stated；该字段不适用于当前模块时标记 "
+        "not_applicable；不要自行推断。"
     )
 
 
@@ -113,6 +115,22 @@ def validate_statuses(value: Any, label: str, errors: list[str]) -> None:
     elif isinstance(value, list):
         for index, child in enumerate(value, 1):
             validate_statuses(child, f"{label}[{index}]", errors)
+
+
+def validate_constructed_examples(value: Any, label: str, errors: list[str]) -> None:
+    if isinstance(value, dict):
+        if value.get("constructed") is True:
+            disclaimer = value.get("disclaimer")
+            if not isinstance(disclaimer, str) or DISCLAIMER not in disclaimer:
+                errors.append(
+                    f"{label} is constructed but disclaimer does not contain the required text: "
+                    f"{DISCLAIMER}"
+                )
+        for key, child in value.items():
+            validate_constructed_examples(child, f"{label}.{key}", errors)
+    elif isinstance(value, list):
+        for index, child in enumerate(value, 1):
+            validate_constructed_examples(child, f"{label}[{index}]", errors)
 
 
 def validate_optional_container_types(model: dict[str, Any], errors: list[str]) -> None:
@@ -255,7 +273,7 @@ def validate_formulas(model: dict[str, Any], errors: list[str], warnings: list[s
 
 
 def validate_optional_sections(model: dict[str, Any], warnings: list[str]) -> None:
-    for field in ("task_coordinates", "abstract_preview", "sample_flow", "related_reading"):
+    for field in ("task_coordinates", "abstract_preview", "sample_flow"):
         if field not in model or model[field] in (None, [], {}):
             warnings.append(missing_warning(field))
 
@@ -278,6 +296,7 @@ def build_report(model: dict[str, Any]) -> dict[str, Any]:
     formula_count = validate_formulas(model, errors, warnings)
     validate_optional_sections(model, warnings)
     validate_statuses(model, "model", errors)
+    validate_constructed_examples(model, "model", errors)
 
     return {
         "valid": not errors,
