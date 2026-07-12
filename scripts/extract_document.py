@@ -18,11 +18,7 @@ REL_NS = "http://schemas.openxmlformats.org/package/2006/relationships"
 
 
 def find_tool(name: str) -> str | None:
-    found = shutil.which(name)
-    if found:
-        return found
-    candidates = [Path("D:/texlive/2025/bin/windows") / f"{name}.exe"]
-    return str(next((p for p in candidates if p.exists()), "")) or None
+    return shutil.which(name)
 
 
 def run(command: list[str]) -> subprocess.CompletedProcess[str]:

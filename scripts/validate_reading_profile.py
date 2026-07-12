@@ -7,6 +7,9 @@ import re
 from pathlib import Path
 
 REQUIRED = {"id", "category", "rule", "scope", "origin", "confidence", "evidence"}
+ALLOWED_SCOPES = {"global", "domain:adversarial-attacks"}
+EVIDENCE_TYPES = {"direct_statement", "supported_interpretation", "constructed_example", "not_stated", "external"}
+PROJECT_NAME = "personalized-research-paper-deep-reading-skill"
 
 
 def main() -> int:
@@ -17,6 +20,10 @@ def main() -> int:
     errors, warnings = [], []
     if not profile.get("profile_version") or not profile.get("core_goal"):
         errors.append("profile_version and core_goal are required")
+    if profile.get("profile_name") != PROJECT_NAME:
+        errors.append(f"profile_name must be {PROJECT_NAME}")
+    if set(profile.get("evidence_types", [])) != EVIDENCE_TYPES:
+        errors.append("evidence_types must match the five supported evidence types")
     rules = profile.get("rules")
     if not isinstance(rules, list) or not rules:
         errors.append("rules must be a non-empty list")
@@ -34,6 +41,8 @@ def main() -> int:
             errors.append(f"invalid rule id: {rule['id']}")
         if rule["confidence"] not in {"high", "medium", "low"}:
             errors.append(f"invalid confidence for {rule['id']}")
+        if rule["scope"] not in ALLOWED_SCOPES:
+            errors.append(f"invalid stable scope for {rule['id']}: {rule['scope']}")
         if rule["scope"] == "global" and any(token in rule["rule"].lower() for token in ["panc", "ostrack", "iou attack"]):
             warnings.append(f"global rule may contain sample-specific content: {rule['id']}")
     report = {"valid": not errors, "errors": errors, "warnings": warnings, "rule_count": len(rules)}

@@ -1,4 +1,4 @@
 interface:
-  display_name: "���ҵķ�ʽ����������"
-  short_description: "��������ѧϰ��ִ�и��˿����Ķ�ϰ�ߣ��ص㽲�����ķ���������߼�"
-  default_prompt: "Use $read-methods-my-way to learn my reading habits from paired papers and notes, then explain a new paper method in my preferred way."
+  display_name: "personalized-research-paper-deep-reading-skill"
+  short_description: "基于论文原文，按照个人思考逻辑链深入讲解科研论文"
+  default_prompt: "使用 $personalized-research-paper-deep-reading-skill 阅读这篇论文。请基于论文原文，按照我的思考逻辑链讲解问题、原因、作者思路、方法步骤、模块衔接和关键公式；论文没有说明的内容请直接指出。"

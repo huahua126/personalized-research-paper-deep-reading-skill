@@ -1,107 +1,144 @@
 ---
-name: read-methods-my-way
-description: Learn, maintain, and execute a user's personal research-paper reading habits from paired source papers and the user's own understanding notes. Use when Codex needs to compare a PDF/DOCX/HTML paper with personal notes, infer transferable reading preferences without overfitting paper-specific content, explain a new paper's method through problem-cause-design-operation-effect chains, trace module inputs and outputs, explain formulas with verified examples, redraw sample-centered method flows, locate evidence, or recommend related papers. Especially supports adversarial-attack papers through an optional domain adapter, but keeps the core reading profile domain-independent.
+name: personalized-research-paper-deep-reading-skill
+description: Read and explain research papers from their original text by following a personalized reasoning chain. Use when Codex needs to learn reading habits from a source-paper and user-notes pair, establish task coordinates, explain an abstract without importing later details, reconstruct an Introduction problem chain, trace method modules and handoffs, explain formulas with optional verified examples, mark what the paper does not state, create a sample-centered flow, or recommend verified related papers. Includes an evidence-grounded adversarial-attack adapter while keeping the core workflow domain-independent.
 ---
 
-# Read Methods My Way
+# personalized-research-paper-deep-reading-skill
 
-Build a reusable reading process around the user's habits. Treat a sample paper as evidence about *how the user reads*, never as a template whose technical content should be copied to new papers.
+Explain the current paper from its original text according to the user's reasoning habits. Optimize for understanding why the problem exists, how the authors respond, how the method runs, and how module outputs complete the task.
+
+Never complete a logical chain with domain knowledge alone. Use exactly these evidence types:
+
+- `direct_statement`: directly stated in the paper body, equation, algorithm, caption, or appendix.
+- `supported_interpretation`: a cautious interpretation supported by multiple original-text locations.
+- `constructed_example`: an explanatory example created by the system.
+- `not_stated`: absent from the paper or not confirmable from current evidence.
+- `external`: verified external information used only when the user requests literature search.
+
+For `supported_interpretation`, use limiting language such as “结合前后文可以理解为……”. For `not_stated`, say “论文未说明” or “根据当前原文无法确定”. Do not present either as an author claim.
 
 ## Choose the mode
 
-1. **Learn profile**: When given one or more paper-note pairs, extract both documents, align note units to source evidence, and propose profile rules. Read `references/profile-learning.md` and validate `references/reading-profile.json`.
-2. **Read a new paper**: Extract the paper, load the profile, create `paper-model.json`, then produce the reading guide and interactive reader. Read `references/method-reasoning.md`, `references/evidence-policy.md`, and `references/output-schema.md`.
-3. **Deepen one part**: Reuse the existing paper model. Expand only the requested module, formula, connection, or example; do not restart the whole summary.
-4. **Update habits**: Convert feedback such as “先解释原因” or “这个例子太抽象” into profile-update candidates. Do not silently overwrite a stable rule after one contradictory sample.
+1. **Read a paper**: Extract and map the current paper, load `references/reading-profile.json`, and follow the staged workflow below.
+2. **Learn the profile**: Compare a source paper with the user's understanding notes. Read `references/profile-learning.md`; propose profile candidates without silently overwriting stable rules.
+3. **Deepen one part**: Reuse the current paper model and expand only the requested module, formula, flow, or handoff.
+4. **Update the profile**: Convert explicit feedback into reviewable rule candidates with scope and confidence.
 
-Load `references/domain-adversarial-attacks.md` only for adversarial attacks or closely related robustness papers. Load `references/formula-and-example.md` when important formulas appear. Load `references/search-and-recommendation.md` only when related reading is requested.
+Load `references/domain-adversarial-attacks.md` only for adversarial attack or robustness papers. Load `references/formula-and-example.md` when important formulas appear. Load `references/search-and-recommendation.md` only when the user explicitly requests related papers.
 
 ## Core workflow
 
-### 1. Extract and map evidence
+### 1. Extract and map the original paper
 
-Run:
+Run when local extraction is useful:
 
 ```bash
 python scripts/extract_document.py PAPER --output WORK/paper
 ```
 
-For paired notes, extract them separately. Inspect rendered pages when layout, formulas, figures, captions, or tables affect meaning. Use appendices and experimental settings only when they clarify the method.
+Read the paper body, equations, algorithms, figures, captions, and relevant appendices. Render pages when layout affects meaning. Use experiments only to recover method variables, inputs, constraints, loop counts, or implementation details.
 
-### 2. Learn habits from pairs
+Build an evidence map before writing explanations. Record page plus section, equation, figure, algorithm, table, appendix, or paragraph anchor whenever available.
 
-Align each meaningful note unit with its source passage, equation, figure, or absence. Infer operations such as selecting, reordering, causal expansion, terminology simplification, example construction, visual restructuring, and omission.
+### 2. Establish task coordinates
 
-Separate:
+Identify the concrete problem, object, input, output, operating conditions, constraints, and intended result. For every coordinate, attach original-paper evidence or mark it `not_stated`.
 
-- global reading habits;
-- domain-specific habits;
-- one-paper facts;
-- explicit user requirements;
-- low-confidence inferences.
+For adversarial attacks, additionally identify access level, returned model information, modality, victim model, downstream task, attack goal, attack form, constraints, feedback, update object, stopping condition, and final adversarial result.
 
-Write observations as structured data and, when useful, run:
+### 3. Explain the abstract within its boundary
 
-```bash
-python scripts/build_profile_candidates.py observations.json --output profile-candidates.json
-python scripts/validate_reading_profile.py references/reading-profile.json
-```
+Explain only what the abstract states:
 
-Keep proposed updates separate until the user accepts them.
+1. the problem;
+2. the stated difficulty;
+3. the method outline;
+4. the intended goal;
+5. one plain-language summary.
 
-### 3. Build the new-paper model
+Do not import technical details from later sections into the abstract explanation.
 
-Determine the task and operating conditions before explaining the abstract. Reconstruct the Introduction as a continuous causal chain. Represent the method as modules and data-flow edges rather than a contribution list.
+### 4. Reconstruct the Introduction reasoning chain
 
-For the overall method and every core module, answer:
+Attempt this order without forcing completeness:
 
 ```text
-为什么需要 → 对应什么问题 → 作者如何想到它
-→ 输入是什么 → 内部如何处理 → 输出是什么
-→ 交给下一步做什么 → 为什么可能有效 → 对整体任务的作用
+现有方法 → 具体不足 → 产生原因 → 具体后果
+→ 作者思路 → 解决方向 → 方法设计 → 为什么可能有效
 ```
 
-Preserve both technical accuracy and plain Chinese. Mark uncertainty instead of filling gaps.
+Give every node an `evidence_type`. Preserve missing nodes as `not_stated` instead of inventing transitions. A causal edge inferred from multiple locations must remain `supported_interpretation`.
 
-### 4. Explain formulas and flows
+### 5. Reconstruct the overall method
 
-Explain why each important formula appears, where every variable originates, how the result changes the next step, and why the design fits the problem. Create numeric examples only when context is sufficient. Label every invented case exactly:
+Read `references/method-reasoning.md`. Derive the actual execution order from text, figures, equations, algorithms, and appendices. Represent modules and their data-flow edges; do not copy the Contributions list as the method structure.
+
+For each module, explain progressively:
+
+1. position in the overall method;
+2. reason it is needed, with `reason_status`;
+3. input and origin;
+4. internal operations in real order;
+5. output;
+6. next module and how it uses the output;
+7. role in the overall task;
+8. formal explanation;
+9. plain-language explanation;
+10. optional concrete example;
+11. original-paper evidence;
+12. missing or uncertain information.
+
+Use `reason_status` and `effectiveness_status` values `explicit`, `supported_interpretation`, or `not_stated`. A module may be operationally clear while its design reason remains `not_stated`.
+
+### 6. Explain formulas without forcing examples
+
+Locate each important formula inside the method. Explain its input, variable origins, computation, output, downstream use, and stated design reason. Never assign a conventional meaning to an undefined variable.
+
+Construct a numeric example only when definitions, legal ranges, operations, and input-output relations are sufficient and no real model prediction must be fabricated. Label every constructed example exactly:
 
 > 用于辅助理解的示例，并非论文中的真实实验数据。
 
-Record machine-checkable arithmetic in `formula.examples[].checks`, then run `scripts/validate_numeric_examples.py`.
+If evidence is insufficient, say why no example is constructed. When examples include deterministic arithmetic, record `checks` and run `scripts/validate_numeric_examples.py`.
 
-Redraw the method around one concrete sample. Show intermediate artifacts, decisions, loops, and module handoffs. Do not merely reproduce the authors' framework figure.
+### 7. Trace one concrete sample and draw the flow
 
-### 5. Produce progressive outputs
+Use one simple sample to replay only confirmed method steps. Show inputs, intermediate states, data passed between modules, decisions, loops, stopping conditions, final output, and task completion. Mark uncertain connections directly in the flow as “论文未明确说明此处的传递细节”.
 
-Default to staged reading rather than one long answer:
+Do not add bridging steps merely to make the flow look complete.
 
-1. task coordinates and abstract preview;
-2. Introduction causal chain;
-3. overall method map;
-4. module cards;
-5. formula examples and sample-centered flow;
-6. verified related reading.
+### 8. Produce progressive outputs
 
-Generate a portable reader when a deliverable is useful:
+Default to staged delivery:
+
+1. task coordinates;
+2. abstract preview;
+3. Introduction reasoning chain;
+4. overall method map;
+5. module-by-module explanation;
+6. important formulas and optional examples;
+7. sample-centered flow;
+8. verified related reading only when requested.
+
+Use `references/output-schema.md` for structured output. Generate a portable HTML reader when useful:
 
 ```bash
 python scripts/render_method_reader.py paper-model.json --output method-reader.html
 ```
 
-Let the user request “再通俗一点”, “给数值例子”, “画数据流”, or “解释与上一模块的关系” without regenerating unrelated material.
+Allow follow-ups such as “再通俗一点”, “解释与上一模块的关系”, “给数值例子”, or “画数据流” without regenerating unrelated sections.
 
 ## Quality gates
 
 Before delivery:
 
-- validate the reading profile;
-- validate `paper-model.json` with `scripts/validate_analysis.py`;
-- validate all numeric checks;
-- ensure important claims have page/section/equation/figure locators;
-- separate source facts, supported inference, and constructed examples;
-- surface source conflicts and suspected typesetting errors;
-- verify every recommended paper through real primary or authoritative sources;
-- keep experiments secondary unless required to understand the method;
-- confirm no sample-specific mechanism has leaked into a global profile rule.
+- validate the reading profile and structured analysis;
+- verify every `direct_statement` locator against the paper;
+- ensure every `supported_interpretation` uses cautious wording and has multiple supporting locations when possible;
+- ensure every `not_stated` claim remains explicit rather than silently omitted;
+- ensure plain-language explanations add no technical steps;
+- ensure constructed examples carry the exact disclaimer;
+- ensure method graphs and sample flows add no unsupported handoffs;
+- keep formula examples optional and validate arithmetic when present;
+- keep experiments subordinate to method understanding;
+- verify external paper metadata and links from real sources;
+- confirm no sample-paper mechanism has become a global reading rule.

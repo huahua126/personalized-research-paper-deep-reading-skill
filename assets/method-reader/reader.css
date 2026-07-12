@@ -33,6 +33,15 @@ main { width:min(1120px,90vw); margin:34px auto 90px; }
 .tab-panel { display:none; }
 .tab-panel.active { display:block; }
 .evidence { margin-top:12px; padding:10px 12px; background:#f4f6f8; border-radius:8px; color:var(--muted); font-size:14px; }
+.evidence-meta { margin-top:12px; }
+.evidence-type,.status { display:inline-block; margin:4px 6px 4px 0; padding:3px 8px; border-radius:999px; background:#e8eef2; color:#355063; font-size:12px; font-weight:700; }
+.evidence-direct_statement,.status-explicit { background:#e4f3ec; color:#17633e; }
+.evidence-supported_interpretation,.status-supported_interpretation { background:#eaf0fb; color:#315b96; }
+.evidence-constructed_example { background:#f7eddb; color:#865614; }
+.evidence-not_stated,.status-not_stated { background:#f8e8e8; color:#914242; }
+.evidence-external { background:#eee9f8; color:#624594; }
+.status-row { margin:0 0 12px; }
+.not-stated { color:#914242; }
 .formula { padding:20px; margin:14px 0; }
 .equation { padding:14px; background:#f5f3ee; border-radius:8px; overflow:auto; font-family:Cambria Math,serif; }
 .flow { display:grid; gap:20px; margin-top:18px; }

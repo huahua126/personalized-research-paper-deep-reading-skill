@@ -1,214 +1,143 @@
-# Personalized Research Paper Deep Reading Skill
+# personalized-research-paper-deep-reading-skill
 
-> A personalized Codex Skill that learns how a user reads research papers and applies those habits to explain the logic of methods.
+中文 | [English](#english)
 
-Codex Skill ID: `$read-methods-my-way`
+`personalized-research-paper-deep-reading-skill` 是一个基于论文原文、按照用户个人思考逻辑链讲解科研论文的 Codex Skill。
 
-[中文说明](#中文说明) · [English](#english)
+它会从“论文原文—用户理解文档”中提炼用户的阅读操作与思考方式，并在阅读新论文时按照相同逻辑组织内容：
 
-## 中文说明
+任务坐标 → 摘要初步理解 → Introduction 问题因果链 → 作者解决思路 → 整体方法流程 → 核心模块输入与输出 → 模块之间的衔接 → 关键公式 → 具体样本流程
 
-### 这是什么
+所有解释都以当前论文原文为基础。论文没有说明的原因、步骤、变量或连接会被明确标记，而不是由模型自行补全。
 
-`read-methods-my-way` 不是通用的“论文摘要生成器”，而是一个学习并执行个人科研阅读习惯的 Codex Skill。
+Skill 调用名称：`$personalized-research-paper-deep-reading-skill`
 
-它从“论文原文—用户理解文档”样例中分析用户如何选择重点、恢复问题因果链、拆解方法、解释公式、组织语言和重画流程。面对一篇新论文时，它会按照已经学到的阅读习惯解释方法，而不是机械模仿样例中的句子或技术内容。
+## 它解决什么问题
 
-当前版本包含对抗攻击论文的领域适配器，但核心阅读档案与方法分析流程不依赖某一篇论文，也不把 Patch、IoU、目标跟踪等样例机制写成固定模板。
+普通论文总结常常平均概括各章节、复述术语，或者为了让叙述连贯而补充作者没有写出的原因。这个 Skill 把重点放在“方法是怎样被推导并运行的”：
 
-### 解决什么问题
+- 先确定论文究竟在解决什么任务，而不是直接进入模块名词。
+- 追踪“问题—原因—作者思路—设计”的因果链，并允许原文缺失其中某一环。
+- 按输入、处理、输出和下一步拆解方法模块，明确模块之间传递什么。
+- 区分论文直接说明、基于多处原文的谨慎理解、辅助示例和论文未说明。
+- 解释公式在方法中的位置、变量来源和输出用途；信息充分时才构造数值例子。
+- 用一个具体样本重走论文真实流程，不添加论文不存在的步骤。
+- 实验内容只在帮助确认方法变量、配置、约束或实现细节时使用。
 
-普通论文总结经常存在以下问题：
+它不是论文质量评价器、实验表格解读器或审稿助手。
 
-- 对摘要、相关工作、方法和实验平均用力，抓不住真正重要的方法逻辑；
-- 只复述专业术语和模块名称，没有解释作者为什么这样设计；
-- 分别介绍每个模块，却没有说明模块之间传递了什么；
-- 公式只翻译符号，没有解释变量来源、计算过程和后续用途；
-- 原论文框架图过于抽象，读完仍不知道一个样本如何经过完整方法；
-- 语言过于学术化，或者为了通俗而改变论文原意；
-- 没有清楚区分论文事实、合理推断和系统构造的辅助示例；
-- 每次阅读都要重新输入一大段个性化要求，输出风格仍不稳定。
+## 证据边界
 
-这个 Skill 把这些阅读要求保存为可执行、可验证、可更新的个人阅读档案。
+每个关键结论使用以下证据类型之一：
 
-### 核心能力
+| 类型 | 含义 | 输出要求 |
+| --- | --- | --- |
+| `direct_statement` | 正文、公式、算法、图注或附录直接说明 | 给出页码、章节、公式或图等定位 |
+| `supported_interpretation` | 多处原文共同支持的谨慎理解 | 使用“结合前后文可以理解为”等限制性表达 |
+| `constructed_example` | 为理解而构造的数值、样本或类比 | 必须声明不是论文真实实验数据 |
+| `not_stated` | 论文没有说明或证据不足 | 直接指出缺少什么，不用常识补齐 |
+| `external` | 用户明确要求检索时使用的外部真实来源 | 核验题名、作者、年份、来源和链接 |
 
-#### 1. 从样例学习阅读习惯
+设计原因与有效性解释还分别记录状态：`explicit`、`supported_interpretation` 或 `not_stated`。因此，模块可以只有可靠的运行过程，而没有被迫生成作者未说明的设计动机。
 
-输入一组或多组：
+### 简单示例
 
-```text
-论文原文 + 用户自己的理解文档
+论文原文明确说明：模块根据目标模型返回的分数更新候选扰动。
+
+论文未说明：论文没有进一步解释为什么选择当前更新形式。
+
+通俗理解：可以把这一过程理解为根据每次查询返回的结果判断当前候选是否更有效。该说法只用于帮助理解反馈更新过程，不代表论文使用了额外机制。
+
+## 阅读流程
+
+1. 解析 PDF、DOCX、TXT、Markdown 或 HTML，建立可回溯的页码或文档块索引。
+2. 识别任务坐标。对抗攻击论文还会检查攻击条件、模型反馈、载体、约束、停止条件和攻击结果。
+3. 只根据摘要解释问题、困难、方法轮廓和一句话理解，不提前混入方法细节。
+4. 按原文梳理 Introduction 因果链。缺失节点保留为 `not_stated`。
+5. 从正文、图、公式、算法和必要的附录或实验设置还原方法图。
+6. 逐模块解释位置、输入、处理、输出、下一步、原因状态、有效性状态和整体作用。
+7. 对关键公式解释方法位置、变量来源、计算、输出和后续用途；数值示例是可选项。
+8. 在原文证据充分时，用具体样本生成流程和可选的交互式 HTML 阅读器。
+9. 只有用户明确提出时，才按当前论文的方法签名检索并核验相关阅读。
+
+输出不要求一次完成。可以先建立任务坐标和问题链，再按模块继续深入。
+
+## 个性化阅读档案
+
+输入一篇论文原文和用户自己的理解文档后，Skill 学习的是阅读操作，不是样例论文的技术答案。它会比较：
+
+- 用户优先关注和主动忽略什么；
+- 用户如何调整论文原顺序；
+- 用户如何追问问题的原因和后果；
+- 用户如何拆解模块输入、处理、输出与连接；
+- 用户如何解释公式、组织通俗语言和承认不确定性。
+
+候选习惯分为：
+
+- `global`：跨论文可稳定复用；
+- `domain:adversarial-attacks`：只用于对抗攻击论文；
+- `paper-specific`：只属于当前样例，不进入稳定档案。
+
+单个样例中的模型名、变量、数据集、模块名和攻击机制不会直接成为通用规则。
+
+## 安装
+
+克隆仓库：
+
+```bash
+git clone https://github.com/huahua126/personalized-research-paper-deep-reading-skill.git
 ```
 
-Skill 会对齐两份文档，识别用户进行了哪些阅读操作：
-
-- 保留或忽略了什么；
-- 如何调整原论文的解释顺序；
-- 如何从模型性质连接到方法困难；
-- 如何区分研究空白与可直接解决的机制缺陷；
-- 是否偏好原因优先、具体后果、模块衔接或样本流程；
-- 需要怎样的语言、公式粒度、证据定位和互动方式。
-
-学习结果带有来源、适用范围和置信度，避免从单个样例过度推断。
-
-#### 2. 建立 Introduction 的问题因果链
-
-将论文重新组织为：
+将完整目录放入 Codex skills 目录：
 
 ```text
-现有方法如何处理
-→ 存在什么不足
-→ 为什么产生这个不足
-→ 造成什么具体后果
-→ 作者由此产生什么思考
-→ 提出什么设计
-→ 为什么可能缓解问题
+~/.codex/skills/personalized-research-paper-deep-reading-skill/
 ```
 
-#### 3. 拆解方法和模块衔接
-
-对整体方法和每个核心模块优先回答：
+Windows 常见位置：
 
 ```text
-为什么需要
-→ 对应什么问题
-→ 作者的核心思考
-→ 输入是什么
-→ 内部如何处理
-→ 输出是什么
-→ 交给下一步做什么
-→ 为什么可能有效
-→ 对整体任务有什么作用
+C:\Users\<用户名>\.codex\skills\personalized-research-paper-deep-reading-skill\
 ```
 
-#### 4. 提供三层解释
+重新启动 Codex 或重新加载 Skill 后即可调用。
 
-- **正式解释**：保留准确的技术逻辑、变量和约束；
-- **通俗解释**：用自然语言解释作者的思考过程；
-- **具体示例**：让一个简单样本经过模块，展示中间状态。
+## 使用
 
-三层解释必须保持一致，通俗解释不能引入论文不存在的机制。
-
-#### 5. 解释并校验公式案例
-
-重要公式会说明：
-
-- 为什么出现在这里；
-- 每个变量来自哪里；
-- 输入、计算和输出分别是什么；
-- 输出如何影响下一步；
-- 为什么采用这种形式。
-
-上下文充分时，Skill 会构造数值案例，并用脚本复核算术结果。所有自构造内容都会明确标记：
-
-> 用于辅助理解的示例，并非论文中的真实实验数据。
-
-#### 6. 用具体样本重画方法流程
-
-不简单复刻作者的框架图，而是显示：
+### 阅读一篇新论文
 
 ```text
-输入样本
-→ 第一步操作
-→ 中间结果
-→ 为什么需要该结果
-→ 下一模块如何使用
-→ 判断与循环
-→ 最终输出
-→ 如何完成论文任务
+使用 $personalized-research-paper-deep-reading-skill 阅读这篇论文。请先建立任务坐标和 Introduction 问题链，再逐步讲解方法；论文没有说明的内容直接指出。
 ```
 
-#### 7. 证据定位与防止误读
-
-- 关键解释关联页码、章节、公式号或图号；
-- 区分论文直接陈述、有证据支持的推断和辅助案例；
-- 发现图文冲突、变量缺失或疑似排版错误时明确标注；
-- 不根据实验提升数字反推方法机制；
-- 默认不评价论文质量或详细分析实验表格。
-
-#### 8. 基于方法签名推荐论文
-
-先理解任务、输入模态、方法条件、反馈、瓶颈和核心机制，再检索真实论文。推荐关系包括：
-
-- 相同问题的不同解法；
-- 当前方法的前置工作；
-- 后续扩展；
-- 有助于理解某个核心模块的论文。
-
-### 如何安装
-
-将整个文件夹复制到 Codex 的个人 Skill 目录：
+### 从样例学习阅读习惯
 
 ```text
-~/.codex/skills/read-methods-my-way/
+使用 $personalized-research-paper-deep-reading-skill 对比这篇论文原文和我的理解 Word。只提取可迁移的阅读操作，区分 global、domain:adversarial-attacks 和 paper-specific。
 ```
 
-Windows 通常对应：
+### 深入一个模块
 
 ```text
-C:\Users\<用户名>\.codex\skills\read-methods-my-way\
+使用 $personalized-research-paper-deep-reading-skill 解释方法中的第二个模块：说明它的位置、输入、处理、输出、下一步、提出原因和有效性证据。原文没有说明时不要推测。
 ```
 
-如果技能列表没有立即更新，请新建任务或重新启动 Codex。
-
-### 如何使用
-
-#### 按个人习惯阅读一篇新论文
+### 解释一个公式
 
 ```text
-使用 $read-methods-my-way 阅读这篇论文。
-先识别任务和研究条件，再梳理 Introduction 的问题因果链，最后拆解整体方法和模块关系。
+使用 $personalized-research-paper-deep-reading-skill 解释公式 (6) 在方法中的位置、变量来源、计算结果和后续用途。只有信息充分时才给数值例子。
 ```
 
-#### 从新的样例学习阅读习惯
+### 请求相关阅读
 
 ```text
-使用 $read-methods-my-way 对比这篇论文和我的理解文档，提取新的阅读习惯候选。
-不要直接覆盖现有阅读档案，先告诉我哪些规则值得更新。
+使用 $personalized-research-paper-deep-reading-skill 根据当前论文的方法签名检索 5 篇相关论文，并核验题名、作者、年份、来源和链接。
 ```
 
-#### 只深入一个模块
+## 轻量项目结构
 
 ```text
-使用 $read-methods-my-way 解释方法中的第二个模块：
-为什么需要、输入输出是什么、怎样与上一模块衔接，并给一个具体样本。
-```
-
-#### 解释公式
-
-```text
-使用 $read-methods-my-way 解释公式 (6)。
-说明变量来源和后续用途；如果上下文充分，给一个可计算的数值例子。
-```
-
-#### 生成交互式阅读材料
-
-```text
-使用 $read-methods-my-way 为这篇论文生成 paper-model.json、阅读指南、Mermaid 流程图和交互式 HTML 阅读器。
-```
-
-### 输出形式
-
-一次完整阅读可以生成：
-
-```text
-paper-reading/
-├── reading-guide.md
-├── method-reader.html
-├── paper-model.json
-├── evidence-map.json
-├── diagrams/
-│   └── overall-flow.mmd
-└── related-reading.md
-```
-
-不要求一次生成全部内容。可以先建立任务坐标和问题链，再逐模块深入。
-
-### 项目结构
-
-```text
-read-methods-my-way/
+personalized-research-paper-deep-reading-skill/
 ├── SKILL.md
 ├── README.md
 ├── agents/
@@ -216,9 +145,9 @@ read-methods-my-way/
 ├── references/
 │   ├── reading-profile.json
 │   ├── profile-learning.md
+│   ├── evidence-policy.md
 │   ├── method-reasoning.md
 │   ├── formula-and-example.md
-│   ├── evidence-policy.md
 │   ├── domain-adversarial-attacks.md
 │   ├── search-and-recommendation.md
 │   └── output-schema.md
@@ -233,212 +162,126 @@ read-methods-my-way/
     └── method-reader/
 ```
 
-### 适用边界
+`SKILL.md` 负责工作流路由，`references/` 保存可维护的阅读规则与证据契约，`scripts/` 提供文档提取和机械校验，`assets/` 提供可选阅读界面。它不依赖大型后端服务。
 
-- 最适合以方法创新为核心、需要理解因果设计和数据流的研究论文；
-- 当前对抗攻击适配器覆盖白盒/黑盒条件、攻击反馈、扰动形式、约束和任务类型；
-- PDF 的复杂公式和多栏排版仍可能需要渲染页面进行视觉核对；
-- 个人阅读档案来自有限样例时，观察规则应保持中等或较低置信度，等待更多反馈验证；
-- Skill 帮助理解论文，不替代原文核对，也不自动评价论文质量。
+## 校验命令
+
+```bash
+python scripts/validate_reading_profile.py references/reading-profile.json
+python scripts/validate_analysis.py paper-model.json
+python scripts/validate_numeric_examples.py paper-model.json
+python scripts/render_method_reader.py paper-model.json --output method-reader.html
+```
+
+`validate_analysis.py` 接受 `not_stated`，不要求完整 Introduction 链、不要求每个模块都有设计原因，也不要求每个公式都有例子。`validate_numeric_examples.py` 只校验实际存在的算术检查和免责声明。
+
+## 当前限制
+
+- PDF 公式、复杂双栏排版和方法图仍可能需要页面截图或人工核对。
+- 原论文没有提供的信息无法由 Skill 恢复；它只会明确暴露缺口。
+- 一对样例只能产生候选偏好，多篇样例才能提高稳定档案的可信度。
+- 相关阅读依赖当前可用的网页检索能力和外部来源可访问性。
+- 交互式 HTML 是可选视图，核心输出仍是轻量的 Markdown/JSON。
 
 ---
 
 ## English
 
-### What it is
+`personalized-research-paper-deep-reading-skill` is a Codex Skill that explains research papers from the original text and organizes the explanation around a user's personal reasoning chain.
 
-`read-methods-my-way` is not a generic paper summarizer. It is a Codex Skill that learns and executes a user's personal research-paper reading habits.
+It learns reading operations from a source-paper/user-notes pair, then applies the transferable habits to new papers:
 
-It compares source papers with the user's own understanding notes to learn how the user selects important content, reconstructs causal problem chains, decomposes methods, explains formulas, organizes language, and redraws workflows. When given a new paper, it applies those reading operations instead of copying sentences or technical mechanisms from the examples.
+task coordinates → abstract preview → Introduction causal chain → author reasoning → overall method flow → module inputs and outputs → module handoffs → key formulas → sample-centered flow
 
-The current version includes an adversarial-attack domain adapter, while the core reading profile and method-reasoning workflow remain domain-independent.
+Every explanation is grounded in the current paper. Missing reasons, steps, variables, or handoffs are marked explicitly instead of being completed from domain convention.
 
-### Problems it solves
+Skill invocation: `$personalized-research-paper-deep-reading-skill`
 
-Generic paper summaries often:
+## What it solves
 
-- summarize every section with similar weight;
-- repeat technical terms without explaining why a design is needed;
-- describe modules independently without tracing their handoffs;
-- translate formula symbols without showing variable origins or downstream effects;
-- reproduce an abstract framework without showing how one sample moves through it;
-- use language that is too academic or oversimplifies the original method;
-- mix paper facts, model inferences, and invented examples;
-- require the user to repeat the same long reading instructions for every paper.
+Generic summaries often cover every section evenly, repeat terminology, and silently invent connective reasoning. This Skill instead:
 
-This Skill stores those preferences as an executable, evidence-aware, and updateable reading profile.
+- identifies the exact task before explaining modules;
+- reconstructs the problem–cause–reasoning–design chain while allowing missing links;
+- traces every method module through input, processing, output, and next consumer;
+- separates direct statements, supported interpretations, constructed examples, missing information, and external sources;
+- explains a formula's place, variable origins, output, and downstream use before considering a numerical example;
+- walks one concrete sample through only the steps supported by the paper;
+- uses experiments only when they clarify method definitions or implementation details.
 
-### Main capabilities
+It is not a paper-ranking, experiment-review, or reviewer-style evaluation tool.
 
-#### 1. Learn reading habits from paired examples
+## Evidence model
 
-Given one or more pairs of:
+The five evidence types are:
 
-```text
-source paper + user's own understanding notes
+- `direct_statement`: explicitly stated in the paper, with a source locator;
+- `supported_interpretation`: a cautious interpretation supported by multiple passages;
+- `constructed_example`: a teaching example carrying the mandatory non-paper-data disclaimer;
+- `not_stated`: absent or unsupported information, with the missing item named;
+- `external`: verified external information used only for explicitly requested literature search.
+
+Design reasons and effectiveness explanations use `explicit`, `supported_interpretation`, or `not_stated`. A module is therefore allowed to have a well-supported execution process without an invented design motivation.
+
+## Installation
+
+```bash
+git clone https://github.com/huahua126/personalized-research-paper-deep-reading-skill.git
 ```
 
-the Skill aligns the two documents and identifies operations such as selection, omission, reordering, causal expansion, plain-language rewriting, example construction, and visual restructuring.
-
-Each learned rule keeps its origin, scope, evidence, and confidence so that one paper-specific mechanism is not mistaken for a global reading preference.
-
-#### 2. Reconstruct the Introduction as a causal chain
+Place the complete directory at:
 
 ```text
-existing approach
-→ limitation
-→ cause of the limitation
-→ concrete consequence
-→ author's reasoning
-→ proposed design
-→ why the design may help
+~/.codex/skills/personalized-research-paper-deep-reading-skill/
 ```
 
-#### 3. Decompose methods and module handoffs
+Restart Codex or reload Skills.
 
-For the overall method and every important module, it asks:
+## Usage
+
+Read a new paper:
 
 ```text
-Why is it needed?
-→ What problem does it address?
-→ What is the author's idea?
-→ What is the input?
-→ What happens internally?
-→ What is the output?
-→ How does the next step use it?
-→ Why may it work?
-→ What role does it play in the full task?
+Use $personalized-research-paper-deep-reading-skill to read this paper. Establish the task coordinates and Introduction causal chain first, then explain the method step by step. Mark anything not stated by the paper.
 ```
 
-#### 4. Provide three explanation layers
-
-- **Formal**: preserves technical logic, variables, and constraints;
-- **Plain-language**: explains the author's reasoning naturally;
-- **Concrete example**: traces a simple sample through intermediate states.
-
-The three layers must remain consistent with each other.
-
-#### 5. Explain formulas with verified examples
-
-For important formulas, the Skill explains why the formula appears, where variables come from, how the calculation works, and how the result affects later steps.
-
-When the context is sufficient, it constructs small numeric examples and verifies the arithmetic with a bundled script. Every invented example is labeled as an aid to understanding rather than paper data.
-
-#### 6. Redraw a sample-centered workflow
-
-Instead of copying the authors' architecture figure, it traces:
+Learn from a paper/notes pair:
 
 ```text
-input sample
-→ operation
-→ intermediate result
-→ why that result is needed
-→ next module
-→ decisions and loops
-→ final output
-→ completion of the research task
+Use $personalized-research-paper-deep-reading-skill to compare this source paper with my notes. Learn transferable reading operations, separating global, domain:adversarial-attacks, and paper-specific observations.
 ```
 
-#### 7. Preserve evidence and uncertainty
-
-- attaches page, section, equation, or figure locators to important explanations;
-- separates direct paper statements, supported inferences, and constructed examples;
-- surfaces internal conflicts and suspected typesetting errors;
-- avoids inferring method mechanisms from experimental improvements;
-- keeps experiments secondary unless they are necessary to understand the method.
-
-#### 8. Recommend related papers by method signature
-
-The Skill first identifies the task, modality, conditions, feedback, main bottleneck, constraints, and core mechanism. It then searches for verified prior work, alternative solutions, follow-up extensions, or papers that clarify a core module.
-
-### Installation
-
-Copy the complete folder to your personal Codex skills directory:
+Deepen a module:
 
 ```text
-~/.codex/skills/read-methods-my-way/
+Use $personalized-research-paper-deep-reading-skill to explain the second module: its position, input, processing, output, handoff, design-reason status, and effectiveness evidence. Do not infer missing mechanisms.
 ```
 
-On Windows, this is usually:
+Explain a formula:
 
 ```text
-C:\Users\<username>\.codex\skills\read-methods-my-way\
+Use $personalized-research-paper-deep-reading-skill to explain Equation (6), including its method position, variable origins, output, and downstream use. Add a numerical example only if the paper provides enough information.
 ```
 
-Start a new task or restart Codex if the Skill does not appear immediately.
+## Lightweight architecture
 
-### Usage
+The repository remains a small Codex Skill: `SKILL.md` routes the workflow, `references/` stores maintainable policies and profiles, `scripts/` performs extraction and deterministic checks, and `assets/` contains an optional self-contained reader. No heavyweight backend is required.
 
-#### Read a new paper using the personal profile
+## Validation
 
-```text
-Use $read-methods-my-way to read this paper.
-Identify the task and research conditions, reconstruct the Introduction causal chain,
-and then explain the overall method and module handoffs.
+```bash
+python scripts/validate_reading_profile.py references/reading-profile.json
+python scripts/validate_analysis.py paper-model.json
+python scripts/validate_numeric_examples.py paper-model.json
+python scripts/render_method_reader.py paper-model.json --output method-reader.html
 ```
 
-#### Learn from another paper-note pair
+The validators accept missing causal links and optional numerical examples while still checking evidence typing, source locators, arithmetic, and disclaimers.
 
-```text
-Use $read-methods-my-way to compare this paper with my own notes.
-Propose new reading-profile rules, but do not overwrite the stable profile until I approve them.
-```
+## Limitations
 
-#### Deepen a single module
-
-```text
-Use $read-methods-my-way to explain the second module:
-why it is needed, its inputs and outputs, its relationship with the previous module,
-and one concrete sample trace.
-```
-
-#### Explain a formula
-
-```text
-Use $read-methods-my-way to explain Equation (6).
-Trace every variable to its source and show a numeric example if the context is sufficient.
-```
-
-#### Generate a portable reading package
-
-```text
-Use $read-methods-my-way to generate paper-model.json, a reading guide,
-a Mermaid method flow, and an interactive HTML reader for this paper.
-```
-
-### Outputs
-
-A complete run can produce:
-
-```text
-paper-reading/
-├── reading-guide.md
-├── method-reader.html
-├── paper-model.json
-├── evidence-map.json
-├── diagrams/
-│   └── overall-flow.mmd
-└── related-reading.md
-```
-
-The workflow is progressive: users can begin with task coordinates and the problem chain, then expand individual modules only when needed.
-
-### Repository structure
-
-```text
-read-methods-my-way/
-├── SKILL.md
-├── README.md
-├── agents/
-├── references/
-├── scripts/
-└── assets/
-```
-
-### Limitations
-
-- Best suited to method-centered research papers where causal design and data flow matter;
-- the current adversarial-attack adapter covers knowledge settings, feedback types, perturbation forms, constraints, and downstream tasks;
-- complex PDF equations and multi-column layouts may still require rendered-page inspection;
-- habits inferred from a small number of examples should retain limited confidence until confirmed by more feedback;
-- the Skill supports understanding and evidence tracing, but does not replace checking the original paper or automatically judge paper quality.
+- Complex PDF layouts, formulas, and figures may still require page-level visual inspection.
+- The Skill cannot recover information absent from the paper; it exposes that absence.
+- One example pair yields candidate habits, while repeated examples are needed for a high-confidence stable profile.
+- Related-paper recommendations depend on available web search and accessible primary sources.
+- The HTML reader is optional; Markdown and JSON remain the core outputs.

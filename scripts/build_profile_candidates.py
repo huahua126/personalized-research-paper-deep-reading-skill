@@ -6,6 +6,8 @@ import json
 import re
 from pathlib import Path
 
+ALLOWED_SCOPES = {"global", "domain:adversarial-attacks", "paper-specific"}
+
 
 def normalize(value: str) -> str:
     return re.sub(r"\s+", "", value).lower().strip("。；;,.，")
@@ -25,6 +27,8 @@ def main() -> int:
         if not isinstance(observation, dict) or not observation.get("rule"):
             parser.error(f"Observation {index} must contain rule.")
         scope = observation.get("scope", "global")
+        if scope not in ALLOWED_SCOPES:
+            parser.error(f"Observation {index} has unsupported scope: {scope}")
         key = (normalize(observation["rule"]), scope)
         item = merged.setdefault(key, {"rule": observation["rule"].strip(), "category": observation.get("category", "other"), "scope": scope, "origins": [], "evidence": [], "counterevidence": [], "status": "proposed"})
         origin = observation.get("origin", "observed")
