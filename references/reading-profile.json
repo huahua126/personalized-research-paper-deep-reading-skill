@@ -4,12 +4,10 @@
   "profile_status": "fixed-workflow",
   "core_goal": "基于当前论文原文，按照问题、原因、作者思路、设计、运行、衔接和整体作用的个人思考逻辑链，逐步讲清论文方法。",
   "runtime_policy": "执行预设阅读规则，不从论文、用户笔记或运行时反馈中学习、推断或更新阅读偏好。规则优化由维护者在评估输出后手动修改仓库文件。",
-  "evidence_types": [
-    "direct_statement",
-    "supported_interpretation",
-    "constructed_example",
+  "optional_statuses": [
+    "explicit",
     "not_stated",
-    "external"
+    "not_applicable"
   ],
   "rule_scopes": [
     "global",
@@ -50,7 +48,7 @@
       "id": "intro-causal-chain-with-gaps",
       "category": "reasoning",
       "scope": "global",
-      "rule": "Introduction 优先组织为现有方法、不足、原因、后果、作者思路、解决方向、设计和有效性，但缺失节点必须保留为 not_stated。"
+      "rule": "Introduction 优先组织为现有方法、不足、原因、后果、作者思路、解决方向、设计和有效性，但缺失节点必须明确写论文未说明。"
     },
     {
       "id": "cause-first",
@@ -77,16 +75,16 @@
       "rule": "复杂模块按照输入来源、真实处理顺序、输出和下游使用方式展开，避免只复述模块名称。"
     },
     {
-      "id": "reason-status-required",
+      "id": "reason-boundary",
       "category": "evidence",
       "scope": "global",
-      "rule": "模块提出原因必须标记为 explicit、supported_interpretation 或 not_stated；不强制作者提供完整动机。"
+      "rule": "模块提出原因只在原文明示时作为事实；原文未说明时直接承认，不强制补全动机。可选使用 explicit、not_stated 或 not_applicable。"
     },
     {
-      "id": "effectiveness-status-required",
+      "id": "effectiveness-boundary",
       "category": "evidence",
       "scope": "global",
-      "rule": "模块为什么有效必须标记为 explicit、supported_interpretation 或 not_stated，不通过实验提升或领域常识补充机制。"
+      "rule": "模块为什么有效只依据论文原文；不通过实验提升或领域常识补充机制。可选使用 explicit、not_stated 或 not_applicable。"
     },
     {
       "id": "three-layer-explanation",

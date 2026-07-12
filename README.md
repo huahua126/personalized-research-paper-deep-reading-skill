@@ -40,26 +40,21 @@
 - 识别论文的具体任务、输入输出、模型条件、约束和目标。
 - 在摘要边界内解释论文轮廓，不提前混入方法细节。
 - 重建 Introduction 的问题、原因、后果、作者思路和设计链条。
-- 按位置、输入、处理、输出和下一步拆解方法模块。
+- 根据论文实际形式拆解方法模块；原文适用时说明位置、输入、处理、输出和下一步。
 - 解释公式在方法中的位置、变量来源、计算结果和后续用途。
 - 在信息充分时构造可校验的数值示例。
 - 用一个具体样本重走论文真实方法并生成流程图。
 - 对抗攻击论文额外识别权限、模型反馈、攻击载体、更新规则、约束和停止条件。
 - 仅在用户明确要求时检索并核验相关论文。
 
-## 原文与证据约束
+## 原文与解释边界
 
-每个关键结论使用以下证据类型之一：
+- 原文明示的内容才作为事实，并在能够核验时提供页码、章节、公式或图号。
+- 根据多处原文得到的理解使用谨慎表达，不能写成作者明确观点。
+- 论文没有说明的原因、步骤、变量或连接直接标记为“论文未说明”。
+- 自行构造的数值和样本必须声明不是论文真实数据。
 
-| 类型 | 含义 |
-| --- | --- |
-| `direct_statement` | 论文正文、公式、算法、图注或附录直接说明 |
-| `supported_interpretation` | 多处原文支持的谨慎理解，不能写成作者明确观点 |
-| `constructed_example` | 为辅助理解构造的数值、样本或类比 |
-| `not_stated` | 论文没有说明或当前证据不足 |
-| `external` | 用户要求检索时使用的真实外部来源 |
-
-论文没有说明的原因、步骤、变量或连接会被明确标记，而不是由模型自行补全。通俗解释只能改变表达方式，不能增加论文不存在的技术过程。
+不要求为每个结论填写统一证据标签。通俗解释只能改变表达方式，不能增加论文不存在的技术过程。
 
 ## 固定的个性化阅读档案
 
@@ -136,7 +131,6 @@ personalized-research-paper-deep-reading-skill/
 │   └── output-schema.md
 ├── scripts/
 │   ├── extract_document.py
-│   ├── validate_reading_profile.py
 │   ├── validate_analysis.py
 │   ├── validate_numeric_examples.py
 │   └── render_method_reader.py
@@ -149,6 +143,8 @@ personalized-research-paper-deep-reading-skill/
 - 复杂 PDF 公式、双栏排版和方法图可能需要页面视觉核对。
 - 论文没有提供的信息无法恢复，Skill 只会暴露缺口。
 - 相关阅读依赖当前可用的网页检索能力。
+
+`validate_analysis.py` 是轻量结构检查工具：固定 JSON 或类型错误会报错，论文可能没有提供的输入、输出、公式、样本流程和定位只会生成 warning，提醒重新检查原文而不会要求补齐模板。
 
 ---
 
@@ -181,16 +177,16 @@ The Skill focuses on why a problem exists, how the authors form a solution, how 
 - Parse PDF, DOCX, text, Markdown, and HTML papers.
 - Establish the task, operating conditions, constraints, and intended result.
 - Reconstruct an Introduction chain without inventing missing links.
-- Trace every method module through position, input, processing, output, and downstream consumer.
+- Decompose modules according to the paper's actual form, tracing position, input, processing, output, and downstream use only when applicable.
 - Explain formulas through method position, variable origins, output, and downstream use.
 - Build verified numerical examples only when the paper provides enough information.
 - Replay the confirmed method with one concrete sample.
 - Apply an evidence-grounded adversarial-attack adapter when relevant.
 - Search related literature only when explicitly requested.
 
-## Evidence model
+## Original-text boundary
 
-The five evidence types are `direct_statement`, `supported_interpretation`, `constructed_example`, `not_stated`, and `external`. Missing reasons, steps, variables, or handoffs are exposed instead of completed from domain convention.
+Only content explicitly supported by the paper is stated as fact. Contextual interpretations use cautious language, missing information is exposed, constructed examples carry a disclaimer, and source locators are added only when verified. The output does not require a universal evidence label for every claim.
 
 ## Installation
 

@@ -1,123 +1,131 @@
-# `paper-model.json` 输出契约
+# `paper-model.json` 轻量输出约定
 
-这个中间模型用于把“论文原文、谨慎理解、辅助示例、论文未说明、外部检索”分开保存。字段是证据边界，不是要求模型把论文没有写的内容补齐。
+这个中间模型用于组织论文阅读结果，不是要求模型补齐所有字段的严格模板。字段缺失时先重新检查原文；原文明示时补充，原文未说明时直接承认，不得为通过校验而使用领域常识推断。
 
-## 顶层结构
-
-必需字段：
-
-- `paper`：题名、作者、年份、来源和输入文件。
-- `reading_profile`：使用的档案版本和规则 ID。
-- `task_coordinates`：每个任务坐标都是独立的结论对象。
-- `abstract_preview`：只使用摘要中的内容。
-- `intro_chain`：按顺序保存问题链节点；允许缺少环节。
-- `method_graph`：包含 `modules` 与 `edges`。
-
-可选字段：
-
-- `formulas`：只收录理解方法所需的关键公式；公式可以没有数值示例。
-- `sample_flow`：原文足以支持时，用具体样本串联流程。
-- `uncertainties`：缺失、冲突、排版疑点和无法确认的衔接。
-- `related_reading`：只有用户明确要求检索时才生成。
-
-## 通用结论字段
-
-任务坐标、摘要节点、Introduction 节点、模块、边和公式中的关键结论应支持：
+## 最小核心结构
 
 ```json
 {
-  "value": "结论或解释",
-  "evidence_type": "direct_statement",
-  "evidence": [
-    {
-      "locator": "PDF p.5, Sec. 3.2, Eq. (7)",
-      "note": "该位置直接定义候选更新"
-    }
-  ],
-  "uncertainty": "",
-  "missing_information": [],
-  "constructed": false,
-  "disclaimer": ""
+  "paper": {
+    "title": "论文题名"
+  },
+  "method_graph": {
+    "modules": [
+      {
+        "id": "m1",
+        "name": "核心方法",
+        "description": "论文对核心方法的主要说明"
+      }
+    ]
+  }
 }
 ```
 
-`evidence_type` 只能是：
+硬性核心只有：
 
-- `direct_statement`
-- `supported_interpretation`
-- `constructed_example`
-- `not_stated`
-- `external`
+- `paper`：非空对象，并至少提供题名、来源、输入文件或其他可识别信息之一；
+- `method_graph`：非空对象，包含可继续使用的核心方法内容；
+- `modules` 存在时必须是列表；
+- 每个模块至少包含非空 `id`、`name`，以及 `description`、`process`、`formal`、`plain`、`summary` 或 `role` 中的一项主要说明；
+- 模块 ID 不能重复。
 
-`not_stated` 可以没有证据定位，但必须在 `missing_information` 或 `uncertainty` 中说明缺少什么。`supported_interpretation` 必须保留原文定位和限制性表达。`external` 的证据对象必须含真实 URL。
+## 推荐但非必填的顶层字段
 
-## Introduction 节点
+- `reading_profile`
+- `task_coordinates`
+- `abstract_preview`
+- `intro_chain`
+- `formulas`
+- `sample_flow`
+- `uncertainties`
+- `related_reading`
+
+其中 `abstract_preview`、`intro_chain`、`formulas`、`sample_flow` 和 `related_reading` 缺失时只产生 warning，不会使分析失效。
+
+## 方法模块的可选字段
+
+不同模块可能是数据变换、损失函数、约束策略、训练机制或判断条件，因此不强制统一为完整输入—处理—输出结构。可按论文实际情况使用：
+
+- `position`
+- `reason`
+- `input`
+- `process`
+- `output`
+- `next`
+- `role`
+- `why_effective`
+- `formal`
+- `plain`
+- `example`
+- `locator`
+- `missing_information`
+
+缺少 `input`、`process`、`output`、`next`、`role` 或 `reason` 时，校验器只提醒重新检查原文。
+
+## 可选状态
+
+需要明确字段边界时，可以使用嵌套形式：
 
 ```json
 {
-  "type": "cause",
-  "statement": "论文指出了现象，但没有解释具体成因。",
-  "evidence_type": "not_stated",
-  "evidence": [],
-  "uncertainty": "不能用领域常识补充成因。",
-  "missing_information": ["问题产生的具体原因"]
+  "input": {
+    "status": "explicit",
+    "value": "上一模块输出的候选特征"
+  },
+  "output": {
+    "status": "not_stated",
+    "note": "论文没有单独定义该模块的输出形式"
+  },
+  "next": {
+    "status": "not_applicable"
+  }
 }
 ```
 
-不要求 `intro_chain` 达到固定长度，也不要求问题、原因、后果、思路和设计全部存在。
+也兼容配对状态字段，例如 `reason_status` 与 `reason`。状态只允许：
 
-## 方法模块
+- `explicit`：论文明确说明；必须有具体 `value` 或实际内容；
+- `not_stated`：论文没有明确说明；允许没有 `value`，可以填写 `note`；
+- `not_applicable`：该字段不适用；不要求内容。
 
-每个模块记录：`id`、`name`、`position`、`input`、`process`、`output`、`next`、`role`、`reason_status`、`effectiveness_status`、`evidence_type`、`evidence`、`uncertainty` 和 `missing_information`。可选字段包括 `reason`、`author_idea`、`why_effective`、`formal`、`plain` 和 `example`。
+状态完全可选，不要求所有字段都使用。
+
+## 原文位置
+
+可以直接使用：
 
 ```json
 {
-  "id": "m2",
-  "name": "候选更新",
-  "position": "模型反馈之后",
-  "reason": "论文未说明为什么选择这一具体更新形式。",
-  "reason_status": "not_stated",
-  "input": "上一轮候选与目标模型返回的分数",
-  "process": ["根据论文给出的规则计算新候选"],
-  "output": "更新后的候选",
-  "next": "送入下一轮查询",
-  "why_effective": "论文未进一步说明理论原因。",
-  "effectiveness_status": "not_stated",
-  "role": "推进攻击候选迭代",
-  "evidence_type": "direct_statement",
-  "evidence": [{"locator": "PDF p.6, Algorithm 1"}],
-  "uncertainty": "更新形式的选择动机无法确认。",
-  "missing_information": ["设计原因", "理论有效性解释"]
+  "locator": "PDF p.5, Sec. 3.2, Eq. (7)"
 }
 ```
 
-`reason_status` 与 `effectiveness_status` 只能是 `explicit`、`supported_interpretation` 或 `not_stated`。状态为 `not_stated` 时不要求生成原因或有效性机制。
+也可以在 `evidence`、`sources` 或 `source_locations` 列表中保存定位。缺少 locator 只产生 warning。补充定位前必须重新检查原文，不能编造页码。
 
-模块顶层 `evidence_type` 描述已写出的运行过程；`reason_status` 与 `effectiveness_status` 独立描述设计原因和有效性是否有依据，不能因为过程有直接证据就把未说明的原因标成 `explicit`。
+## 谨慎理解和缺失内容
 
-## 方法边
+不要求每个结论填写统一证据标签。输出仍必须遵守：
 
-每条边至少记录 `from`、`to`、`payload`，并使用通用证据字段说明模块衔接是否明确。`why_needed` 可以省略；论文未说明时不得为了填字段而推测。
+- 原文明确说明的内容才作为事实；
+- 根据上下文得到的理解使用“结合前后文可以理解为……”等限制性表达；
+- 原文没有说明时直接写“论文未说明”或“根据当前原文无法确定”；
+- 通俗解释不能增加论文不存在的技术步骤。
 
-## 公式与示例
+## 公式和示例
 
-公式对象支持 `position`、`why_here`、`variables`、`process`、`output`、`next`、`reason_status`、通用证据字段和可选的 `examples`。
+`formulas` 是可选列表。公式可以只有表达式和主要解释，也可以包含位置、变量、计算、输出、下一步和示例。论文没有需要单独解释的公式时可以省略。
 
-自行构造的例子必须设置：
+自行构造的数值或样本示例必须包含：
 
 ```json
 {
   "constructed": true,
-  "evidence_type": "constructed_example",
   "disclaimer": "用于辅助理解的示例，并非论文中的真实实验数据。"
 }
 ```
 
-只有可验证的算术写入 `checks`。如果变量、范围或计算过程不足，保留 `examples: []`，并在 `missing_information` 中说明原因。
+只有可验证的确定性算术写入 `checks`，并使用 `scripts/validate_numeric_examples.py` 复核。
 
-## 输出原则
+## 校验器边界
 
-- 不为了满足结构而生成论文没有提供的内容。
-- 通俗解释与正式解释共享同一证据边界。
-- 具体样本流程的每一步都带证据类型；无法确认的连接用 `not_stated`。
-- 推荐论文只使用 `external`，不能与当前论文原文证据混用。
+`scripts/validate_analysis.py` 只检查 JSON、核心结构、明显类型错误、重复模块 ID、状态与内容的明显矛盾，并对非固定内容给出 warning。它不读取或理解论文语义，也不能判断某个结论是否真的有原文支持。

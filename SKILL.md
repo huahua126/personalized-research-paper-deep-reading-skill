@@ -9,15 +9,14 @@ Execute the personalized reading workflow already defined in this Skill and `ref
 
 Treat the reading profile as fixed configuration. Do not infer reading preferences from the current paper, compare the paper with user notes, create profile candidates, or update the profile from feedback during execution. Workflow changes are made outside the Skill by manually editing its files after reviewing real outputs.
 
-Never complete a logical chain with domain knowledge alone. Use exactly these evidence types:
+Never complete a logical chain with domain knowledge alone.
 
-- `direct_statement`: directly stated in the paper body, equation, algorithm, caption, or appendix.
-- `supported_interpretation`: a cautious interpretation supported by multiple original-text locations.
-- `constructed_example`: an explanatory example created by the system.
-- `not_stated`: absent from the paper or not confirmable from current evidence.
-- `external`: verified external information used only when the user requests literature search.
-
-For `supported_interpretation`, use limiting language such as “结合前后文可以理解为……”. For `not_stated`, say “论文未说明” or “根据当前原文无法确定”. Do not present either as an author claim.
+- State content as fact only when the original paper explicitly supports it.
+- For an understanding derived from context, use limiting language such as “结合前后文可以理解为……”. Do not present it as an author claim.
+- When the paper does not explain a reason, step, variable, or handoff, say “论文未说明” or “根据当前原文无法确定”.
+- Add page, section, equation, figure, algorithm, or appendix locators when they can be verified. Never invent a locator.
+- Label every constructed example: “用于辅助理解的示例，并非论文中的真实实验数据。”
+- Use verified external sources only when the user explicitly requests literature search.
 
 ## Supported usage
 
@@ -42,7 +41,7 @@ Build an evidence map before writing explanations. Record page plus section, equ
 
 ### 2. Establish task coordinates
 
-Identify the concrete problem, object, input, output, operating conditions, constraints, and intended result. For every coordinate, attach original-paper evidence or mark it `not_stated`.
+Identify the concrete problem, object, input, output, operating conditions, constraints, and intended result. Attach original-paper locations when available. If a coordinate cannot be confirmed, say that the paper does not state it instead of inferring it.
 
 For adversarial attacks, additionally identify access level, returned model information, modality, victim model, downstream task, attack goal, attack form, constraints, feedback, update object, stopping condition, and final adversarial result.
 
@@ -67,16 +66,16 @@ Attempt this order without forcing completeness:
 → 作者思路 → 解决方向 → 方法设计 → 为什么可能有效
 ```
 
-Give every node an `evidence_type`. Preserve missing nodes as `not_stated` instead of inventing transitions. A causal edge inferred from multiple locations must remain `supported_interpretation`.
+Preserve missing nodes as “论文未说明” instead of inventing transitions. When a causal connection is only an interpretation of multiple passages, keep the wording cautious and list the supporting locations when possible.
 
 ### 5. Reconstruct the overall method
 
 Read `references/method-reasoning.md`. Derive the actual execution order from text, figures, equations, algorithms, and appendices. Represent modules and their data-flow edges; do not copy the Contributions list as the method structure.
 
-For each module, explain progressively:
+For each module, begin with `id`, `name`, and a main description. Then explain only the following fields that are applicable and supported by the paper:
 
 1. position in the overall method;
-2. reason it is needed, with `reason_status`;
+2. reason it is needed;
 3. input and origin;
 4. internal operations in real order;
 5. output;
@@ -88,7 +87,7 @@ For each module, explain progressively:
 11. original-paper evidence;
 12. missing or uncertain information.
 
-Use `reason_status` and `effectiveness_status` values `explicit`, `supported_interpretation`, or `not_stated`. A module may be operationally clear while its design reason remains `not_stated`.
+Do not force every module into a complete input–process–output template. A loss function, constraint, training mechanism, or decision rule may not have a separate input, output, or downstream module. Optional fields may use `explicit`, `not_stated`, or `not_applicable`; omit the status when it adds no value. If a field is `explicit`, provide its content.
 
 ### 6. Explain formulas without forcing examples
 
@@ -131,10 +130,10 @@ Allow follow-ups such as “再通俗一点”, “解释与上一模块的关�
 
 Before delivery:
 
-- validate the reading profile and structured analysis;
-- verify every `direct_statement` locator against the paper;
-- ensure every `supported_interpretation` uses cautious wording and has multiple supporting locations when possible;
-- ensure every `not_stated` claim remains explicit rather than silently omitted;
+- run `scripts/validate_analysis.py` when producing `paper-model.json`; treat warnings as prompts to re-check the paper, not as demands to fill a template;
+- verify every supplied locator against the paper;
+- ensure every contextual interpretation uses cautious wording and supporting locations when possible;
+- ensure missing information is acknowledged rather than silently inferred;
 - ensure plain-language explanations add no technical steps;
 - ensure constructed examples carry the exact disclaimer;
 - ensure method graphs and sample flows add no unsupported handoffs;
