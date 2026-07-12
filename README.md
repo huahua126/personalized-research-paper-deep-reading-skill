@@ -144,7 +144,7 @@ personalized-research-paper-deep-reading-skill/
 - 论文没有提供的信息无法恢复，Skill 只会暴露缺口。
 - 相关阅读依赖当前可用的网页检索能力。
 
-`validate_analysis.py` 是轻量结构检查工具：固定 JSON 或类型错误会报错，论文可能没有提供的输入、输出、公式、样本流程和定位只会生成 warning，提醒重新检查原文而不会要求补齐模板。
+`validate_analysis.py` 是轻量结构检查工具：缺少固定核心阅读阶段、类型错误或阶段状态与内容矛盾会报错；模块内部可能不适用的输入、输出、下一步和定位只生成 warning。空的核心阶段可以通过 `not_stated`、`unresolved` 或 `not_applicable` 说明原因，不会被要求用领域常识补齐。
 
 ---
 

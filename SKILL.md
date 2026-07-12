@@ -25,6 +25,18 @@ Never complete a logical chain with domain knowledge alone.
 
 Load `references/domain-adversarial-attacks.md` only for adversarial attack or robustness papers. Load `references/formula-and-example.md` when important formulas appear. Load `references/search-and-recommendation.md` only when the user explicitly requests related papers.
 
+## Core reading stages in `paper-model.json`
+
+For a complete paper reading, always retain `paper`, `task_coordinates`, `abstract_preview`, `intro_chain`, `method_graph`, `formulas`, `sample_flow`, `uncertainties`, and `stage_status`. A core stage must not be omitted merely because no content was extracted.
+
+Use `stage_status` to distinguish why a stage has no confirmed content:
+
+- `not_stated`: after re-checking the relevant original text, the paper does not explicitly state the content;
+- `unresolved`: the current extraction or model cannot confirm the content; this does not mean that the paper does not state it;
+- `not_applicable`: the stage does not apply to the current paper.
+
+Use `completed` only when the corresponding stage contains actual analysis grounded in the paper. A non-completed status must include a concrete `note`; record `checked_locations` for `not_stated` and `unresolved` whenever possible. 没找到不等于论文没写。不得为了形成完整叙述而使用领域常识补充文章没有说明的机制。
+
 ## Core workflow
 
 ### 1. Extract and map the original paper
@@ -41,7 +53,7 @@ Build an evidence map before writing explanations. Record page plus section, equ
 
 ### 2. Establish task coordinates
 
-Identify the concrete problem, object, input, output, operating conditions, constraints, and intended result. Attach original-paper locations when available. If a coordinate cannot be confirmed, say that the paper does not state it instead of inferring it.
+Identify the concrete problem, object, input, output, operating conditions, constraints, and intended result. Attach original-paper locations when available. Use `not_stated` only after re-checking confirms that the paper does not state a coordinate; use `unresolved` when the current extraction or model cannot confirm it. Never infer it from domain knowledge.
 
 For adversarial attacks, additionally identify access level, returned model information, modality, victim model, downstream task, attack goal, attack form, constraints, feedback, update object, stopping condition, and final adversarial result.
 
@@ -66,7 +78,7 @@ Attempt this order without forcing completeness:
 → 作者思路 → 解决方向 → 方法设计 → 为什么可能有效
 ```
 
-Preserve missing nodes as “论文未说明” instead of inventing transitions. When a causal connection is only an interpretation of multiple passages, keep the wording cautious and list the supporting locations when possible.
+Do not invent transitions for missing nodes. Mark a node `not_stated` only after the relevant original text has been re-checked; mark it `unresolved` when the current system cannot confirm whether the paper explains it. When a causal connection is only an interpretation of multiple passages, keep the wording cautious and list the supporting locations when possible.
 
 ### 5. Reconstruct the overall method
 
@@ -101,7 +113,7 @@ If evidence is insufficient, say why no example is constructed. When examples in
 
 ### 7. Trace one concrete sample and draw the flow
 
-Use one simple sample to replay only confirmed method steps. Show inputs, intermediate states, data passed between modules, decisions, loops, stopping conditions, final output, and task completion. Mark uncertain connections directly in the flow as “论文未明确说明此处的传递细节”.
+Use one simple sample to replay only confirmed method steps. Show inputs, intermediate states, data passed between modules, decisions, loops, stopping conditions, final output, and task completion. If re-checking confirms that a connection is absent, mark it as “论文未明确说明此处的传递细节”. If the current system cannot confirm the connection, mark it `unresolved` and request a page re-check.
 
 Do not add bridging steps merely to make the flow look complete.
 
@@ -117,6 +129,8 @@ Default to staged delivery:
 6. important formulas and optional examples;
 7. sample-centered flow;
 8. verified related reading only when requested.
+
+In the final answer, show every `not_stated`, `unresolved`, and `not_applicable` stage instead of silently hiding it. For every `unresolved` stage, explicitly tell the user: “当前系统未能确认，这不代表论文一定没有说明，需要重新核对相关页面。”
 
 Use `references/output-schema.md` for structured output. Generate a portable HTML reader when useful:
 
@@ -134,6 +148,8 @@ Before delivery:
 - verify every supplied locator against the paper;
 - ensure every contextual interpretation uses cautious wording and supporting locations when possible;
 - ensure missing information is acknowledged rather than silently inferred;
+- ensure all core reading stages and their `stage_status` entries are retained;
+- ensure `not_stated`, `unresolved`, and `not_applicable` stages are visible to the user;
 - ensure plain-language explanations add no technical steps;
 - ensure constructed examples carry the exact disclaimer;
 - ensure method graphs and sample flows add no unsupported handoffs;

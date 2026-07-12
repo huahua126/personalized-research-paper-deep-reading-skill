@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Check paper-model.json structure and report actionable missing-field warnings.
+"""Validate paper-model.json structure without judging paper semantics.
 
-This deterministic validator does not call an LLM and does not judge whether a
-paper passage semantically supports an analysis claim.
+This deterministic validator does not call an LLM. It checks only whether the
+core reading stages are present and whether declared statuses are structurally
+consistent with the available JSON content.
 """
 
 from __future__ import annotations
@@ -12,8 +13,41 @@ import json
 from pathlib import Path
 from typing import Any
 
-STATUS_VALUES = {"explicit", "not_stated", "not_applicable"}
+FIELD_STATUS_VALUES = {"explicit", "not_stated", "not_applicable"}
+STAGE_STATUS_VALUES = {"completed", "not_stated", "unresolved", "not_applicable"}
 DISCLAIMER = "用于辅助理解的示例，并非论文中的真实实验数据。"
+REQUIRED_CORE_FIELDS = (
+    "paper",
+    "task_coordinates",
+    "abstract_preview",
+    "intro_chain",
+    "method_graph",
+    "formulas",
+    "sample_flow",
+    "uncertainties",
+    "stage_status",
+)
+REQUIRED_STAGE_NAMES = (
+    "task_coordinates",
+    "abstract_preview",
+    "intro_chain",
+    "method_graph",
+    "formulas",
+    "sample_flow",
+    "uncertainties",
+)
+CORE_FIELD_TYPES = {
+    "paper": dict,
+    "task_coordinates": dict,
+    "abstract_preview": dict,
+    "intro_chain": list,
+    "method_graph": dict,
+    "formulas": list,
+    "sample_flow": dict,
+    "uncertainties": list,
+    "stage_status": dict,
+}
+OPTIONAL_TOP_LEVEL_TYPES = {"reading_profile": dict, "related_reading": list}
 MODULE_OPTIONAL_FIELDS = ("input", "process", "output", "next", "role", "reason")
 MODULE_DESCRIPTION_FIELDS = ("description", "process", "formal", "plain", "summary", "role")
 PAIRED_STATUS_FIELDS = {
@@ -24,17 +58,6 @@ PAIRED_STATUS_FIELDS = {
     "role_status": "role",
     "reason_status": "reason",
     "effectiveness_status": "why_effective",
-}
-TOP_LEVEL_TYPES = {
-    "reading_profile": dict,
-    "task_coordinates": dict,
-    "abstract_preview": dict,
-    "intro_chain": list,
-    "method_graph": dict,
-    "formulas": list,
-    "sample_flow": dict,
-    "uncertainties": list,
-    "related_reading": list,
 }
 IDENTIFYING_PAPER_FIELDS = ("title", "source", "input_file", "path", "doi", "arxiv_id")
 CONTENT_KEYS = ("value", "content", "description", "text", "statement", "steps")
@@ -86,35 +109,99 @@ def has_locator(item: dict[str, Any]) -> bool:
     return False
 
 
+def validate_required_core_fields(model: dict[str, Any], errors: list[str]) -> None:
+    for field in REQUIRED_CORE_FIELDS:
+        if field not in model:
+            errors.append(f"missing required core reading stage: {field}")
+
+
+def validate_container_types(model: dict[str, Any], errors: list[str]) -> None:
+    for field, expected_type in {**CORE_FIELD_TYPES, **OPTIONAL_TOP_LEVEL_TYPES}.items():
+        if field in model and not isinstance(model[field], expected_type):
+            errors.append(f"{field} must be a {expected_type.__name__}")
+
+
+def validate_stage_status(
+    model: dict[str, Any], errors: list[str], warnings: list[str]
+) -> None:
+    stages = model.get("stage_status")
+    if not isinstance(stages, dict):
+        return
+
+    for stage_name in REQUIRED_STAGE_NAMES:
+        if stage_name not in stages:
+            errors.append(f"stage_status is missing required stage: {stage_name}")
+            continue
+        stage = stages[stage_name]
+        label = f"stage_status.{stage_name}"
+        if not isinstance(stage, dict):
+            errors.append(f"{label} must be an object")
+            continue
+
+        status = stage.get("status")
+        if not isinstance(status, str) or status not in STAGE_STATUS_VALUES:
+            errors.append(f"{label}.status must be one of {sorted(STAGE_STATUS_VALUES)}")
+            continue
+
+        checked_locations = stage.get("checked_locations")
+        if checked_locations is not None and (
+            not isinstance(checked_locations, list)
+            or not all(isinstance(location, str) for location in checked_locations)
+        ):
+            errors.append(f"{label}.checked_locations must be a list of strings when present")
+
+        if status == "completed":
+            if not is_present(model.get(stage_name)):
+                errors.append(
+                    f"{label} is completed but {stage_name} has no analysis content"
+                )
+            continue
+
+        if not isinstance(stage.get("note"), str) or not stage["note"].strip():
+            errors.append(f"{label} with status {status} must provide a non-empty note")
+
+        if status in {"not_stated", "unresolved"} and not is_present(checked_locations):
+            warnings.append(
+                f"{label} 当前未提供 checked_locations。请记录已经核对的章节、页面、"
+                "公式、图或算法位置；无法确认时不要编造。"
+            )
+        if status == "unresolved":
+            warnings.append(
+                f"{label} 当前系统未能确认，这不代表论文一定没有说明，需要重新核对相关页面。"
+            )
+
+
 def validate_status_object(item: dict[str, Any], label: str, errors: list[str]) -> None:
     if "status" not in item:
         return
     status = item["status"]
-    if not isinstance(status, str) or status not in STATUS_VALUES:
-        errors.append(f"{label}.status must be one of {sorted(STATUS_VALUES)}")
+    if not isinstance(status, str) or status not in FIELD_STATUS_VALUES:
+        errors.append(f"{label}.status must be one of {sorted(FIELD_STATUS_VALUES)}")
         return
     if status == "explicit" and not any(is_present(item.get(key)) for key in CONTENT_KEYS):
         errors.append(f"{label} is marked explicit but has no value or content")
 
 
-def validate_statuses(value: Any, label: str, errors: list[str]) -> None:
+def validate_field_statuses(value: Any, label: str, errors: list[str]) -> None:
     if isinstance(value, dict):
         validate_status_object(value, label, errors)
         for status_field, content_field in PAIRED_STATUS_FIELDS.items():
             if status_field not in value:
                 continue
             status = value[status_field]
-            if not isinstance(status, str) or status not in STATUS_VALUES:
-                errors.append(f"{label}.{status_field} must be one of {sorted(STATUS_VALUES)}")
+            if not isinstance(status, str) or status not in FIELD_STATUS_VALUES:
+                errors.append(
+                    f"{label}.{status_field} must be one of {sorted(FIELD_STATUS_VALUES)}"
+                )
             elif status == "explicit" and not is_present(field_content(value.get(content_field))):
                 errors.append(
                     f"{label}.{status_field} is explicit but {content_field} has no value or content"
                 )
         for key, child in value.items():
-            validate_statuses(child, f"{label}.{key}", errors)
+            validate_field_statuses(child, f"{label}.{key}", errors)
     elif isinstance(value, list):
         for index, child in enumerate(value, 1):
-            validate_statuses(child, f"{label}[{index}]", errors)
+            validate_field_statuses(child, f"{label}[{index}]", errors)
 
 
 def validate_constructed_examples(value: Any, label: str, errors: list[str]) -> None:
@@ -133,15 +220,11 @@ def validate_constructed_examples(value: Any, label: str, errors: list[str]) -> 
             validate_constructed_examples(child, f"{label}[{index}]", errors)
 
 
-def validate_optional_container_types(model: dict[str, Any], errors: list[str]) -> None:
-    for field, expected_type in TOP_LEVEL_TYPES.items():
-        if field in model and not isinstance(model[field], expected_type):
-            errors.append(f"{field} must be a {expected_type.__name__} when present")
-
-
 def validate_paper(model: dict[str, Any], errors: list[str]) -> None:
     paper = model.get("paper")
-    if not isinstance(paper, dict) or not paper:
+    if not isinstance(paper, dict):
+        return
+    if not paper:
         errors.append("paper must be a non-empty object with basic paper information")
         return
     if not any(is_present(paper.get(field)) for field in IDENTIFYING_PAPER_FIELDS):
@@ -160,23 +243,10 @@ def validate_modules(
     graph: dict[str, Any], errors: list[str], warnings: list[str]
 ) -> list[dict[str, Any]]:
     modules_value = graph.get("modules")
-    graph_has_summary = any(
-        is_present(graph.get(field)) for field in ("description", "overview", "summary", "flow")
-    )
     if modules_value is None:
-        if not graph_has_summary:
-            errors.append("method_graph has no modules or other usable core method content")
-        else:
-            warnings.append(missing_warning("method_graph.modules"))
         return []
     if not isinstance(modules_value, list):
         errors.append("method_graph.modules must be a list")
-        return []
-    if not modules_value and not graph_has_summary:
-        errors.append("method_graph contains no usable core method content")
-        return []
-    if not modules_value:
-        warnings.append(missing_warning("method_graph.modules"))
         return []
 
     modules: list[dict[str, Any]] = []
@@ -211,30 +281,42 @@ def validate_modules(
     return modules
 
 
-def validate_graph_details(graph: dict[str, Any], errors: list[str], warnings: list[str]) -> None:
+def validate_method_graph(
+    model: dict[str, Any], errors: list[str], warnings: list[str]
+) -> list[dict[str, Any]]:
+    graph = model.get("method_graph")
+    if not isinstance(graph, dict):
+        return []
+    if not graph:
+        errors.append("method_graph must be a non-empty object with core method content")
+        return []
+    if not any(
+        is_present(graph.get(field))
+        for field in ("overview", "summary", "description", "flow", "modules")
+    ):
+        errors.append("method_graph contains no usable core method content")
+
+    modules = validate_modules(graph, errors, warnings)
     edges = graph.get("edges")
-    if edges is None:
-        return
-    if not isinstance(edges, list):
-        errors.append("method_graph.edges must be a list when present")
-        return
-    for index, edge in enumerate(edges, 1):
-        label = f"edge[{index}]"
-        if not isinstance(edge, dict):
-            errors.append(f"{label} must be an object")
-            continue
-        for field in ("from", "to", "payload"):
-            if field not in edge:
-                warnings.append(missing_warning(f"{label}.{field}"))
-        if not has_locator(edge):
-            warnings.append(locator_warning(label))
+    if edges is not None:
+        if not isinstance(edges, list):
+            errors.append("method_graph.edges must be a list when present")
+        else:
+            for index, edge in enumerate(edges, 1):
+                label = f"edge[{index}]"
+                if not isinstance(edge, dict):
+                    errors.append(f"{label} must be an object")
+                    continue
+                for field in ("from", "to", "payload"):
+                    if field not in edge:
+                        warnings.append(missing_warning(f"{label}.{field}"))
+                if not has_locator(edge):
+                    warnings.append(locator_warning(label))
+    return modules
 
 
 def validate_intro(model: dict[str, Any], errors: list[str], warnings: list[str]) -> None:
     intro = model.get("intro_chain")
-    if intro is None or intro == []:
-        warnings.append(missing_warning("intro_chain"))
-        return
     if not isinstance(intro, list):
         return
     for index, node in enumerate(intro, 1):
@@ -250,9 +332,6 @@ def validate_intro(model: dict[str, Any], errors: list[str], warnings: list[str]
 
 def validate_formulas(model: dict[str, Any], errors: list[str], warnings: list[str]) -> int:
     formulas = model.get("formulas")
-    if formulas is None or formulas == []:
-        warnings.append(missing_warning("formulas"))
-        return 0
     if not isinstance(formulas, list):
         return 0
     for index, formula in enumerate(formulas, 1):
@@ -272,30 +351,19 @@ def validate_formulas(model: dict[str, Any], errors: list[str], warnings: list[s
     return len(formulas)
 
 
-def validate_optional_sections(model: dict[str, Any], warnings: list[str]) -> None:
-    for field in ("task_coordinates", "abstract_preview", "sample_flow"):
-        if field not in model or model[field] in (None, [], {}):
-            warnings.append(missing_warning(field))
-
-
 def build_report(model: dict[str, Any]) -> dict[str, Any]:
     errors: list[str] = []
     warnings: list[str] = []
-    validate_optional_container_types(model, errors)
+    validate_required_core_fields(model, errors)
+    validate_container_types(model, errors)
     validate_paper(model, errors)
-
-    graph_value = model.get("method_graph")
-    modules: list[dict[str, Any]] = []
-    if not isinstance(graph_value, dict) or not graph_value:
-        errors.append("method_graph must be a non-empty object with core method content")
-    else:
-        modules = validate_modules(graph_value, errors, warnings)
-        validate_graph_details(graph_value, errors, warnings)
-
+    validate_stage_status(model, errors, warnings)
+    modules = validate_method_graph(model, errors, warnings)
     validate_intro(model, errors, warnings)
     formula_count = validate_formulas(model, errors, warnings)
-    validate_optional_sections(model, warnings)
-    validate_statuses(model, "model", errors)
+    for key, value in model.items():
+        if key != "stage_status":
+            validate_field_statuses(value, f"model.{key}", errors)
     validate_constructed_examples(model, "model", errors)
 
     return {

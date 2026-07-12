@@ -4,6 +4,21 @@ const list = value => Array.isArray(value) ? value : [value].filter(Boolean);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[char]);
 const hasValue = value => value !== undefined && value !== null && value !== "" && (!Array.isArray(value) || value.length > 0);
 const statusLabels = {explicit:"论文明确说明", not_stated:"论文未说明", not_applicable:"不适用"};
+const stageNames = {
+  task_coordinates:"任务坐标",
+  abstract_preview:"摘要初步理解",
+  intro_chain:"Introduction 问题链",
+  method_graph:"整体方法",
+  formulas:"关键公式",
+  sample_flow:"具体样本流程",
+  uncertainties:"不确定项"
+};
+const stageStatusLabels = {
+  completed:"已根据原文完成",
+  not_stated:"论文未明确说明",
+  unresolved:"当前系统未能确认",
+  not_applicable:"该项不适用"
+};
 const statusOf = (owner, field, legacyField) => {
   const value = owner?.[field];
   if (value && typeof value === "object" && !Array.isArray(value) && value.status) return value.status;
@@ -44,6 +59,21 @@ const sourceHtml = item => {
 const claimHtml = claim => `<div>${valueHtml(claim?.value ?? claim?.statement ?? claim)}</div>${claim && typeof claim === "object" ? sourceHtml(claim) : ""}`;
 const section = (id, title, body) => `<section class="section" id="${id}"><h2>${title}</h2>${body}</section>`;
 
+const stageOrder = Object.keys(stageNames);
+const stageStatuses = data.stage_status && typeof data.stage_status === "object" ? data.stage_status : {};
+const stageStatusCards = stageOrder.map(stageName => {
+  const stage = stageStatuses[stageName];
+  if (!stage || typeof stage !== "object") {
+    return `<div class="card"><div class="label">${esc(stageNames[stageName])}</div><div class="notice">未提供阶段状态。</div></div>`;
+  }
+  const status = stage.status;
+  const note = hasValue(stage.note) ? `<div class="muted">${esc(stage.note)}</div>` : "";
+  const locations = list(stage.checked_locations).filter(Boolean);
+  const locationsHtml = locations.length ? `<div class="evidence">已核对位置：${locations.map(esc).join("；")}</div>` : "";
+  const unresolvedNotice = status === "unresolved" ? `<div class="notice"><strong>当前系统未能从现有原文或解析结果中确认这一内容。</strong><br>这不代表论文一定没有说明，需要重新核对对应页面。</div>` : "";
+  return `<div class="card"><div class="label">${esc(stageNames[stageName])}</div><div class="status status-${esc(status || "missing")}">${esc(stageStatusLabels[status] || status || "未提供状态")}</div>${note}${locationsHtml}${unresolvedNotice}</div>`;
+}).join("");
+
 document.title = `${data.paper?.title || "论文"}｜方法阅读器`;
 $("#paper-title").textContent = data.paper?.title || "论文方法阅读器";
 $("#paper-meta").textContent = [data.paper?.authors, data.paper?.venue, data.paper?.year].filter(Boolean).join(" · ");
@@ -62,6 +92,7 @@ const flowSteps = list(data.sample_flow?.steps).map((step, index) => `<div class
 const uncertainties = list(data.uncertainties).map(item => `<div class="notice"><strong>${esc(item.title || item.type || "不确定项")}</strong><br>${valueHtml(item.description || item.statement || item)}${item && typeof item === "object" ? sourceHtml(item) : ""}</div>`).join("");
 const related = list(data.related_reading).map(item => `<div class="reading"><h3>${item.url ? `<a href="${esc(item.url)}">${esc(item.title)}</a>` : esc(item.title)} <small>(${esc(item.year || "")})</small></h3><p>${esc(item.what || "")}</p><p><strong>为什么相关：</strong>${esc(item.relation || "论文未说明")}${item.difference ? `<br><strong>主要不同：</strong>${esc(item.difference)}` : ""}</p></div>`).join("");
 const parts = [
+  ["stage-status", "阅读阶段状态", `<div class="grid">${stageStatusCards}</div>`],
   ["coordinates", "任务坐标", coordinates ? `<div class="grid">${coordinates}</div>` : `<p class="muted">当前分析结果未提供任务坐标。</p>`],
   ["abstract", "摘要的通俗理解", preview ? `<div class="grid">${preview}</div>` : `<p class="muted">当前分析结果未提供摘要解释。</p>`],
   ["intro", "Introduction 问题因果链", `<div class="chain">${chain || "<p class=\"muted\">当前分析结果未提供 Introduction 问题链。</p>"}</div>`],
