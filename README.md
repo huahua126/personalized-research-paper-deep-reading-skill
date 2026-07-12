@@ -4,7 +4,7 @@
 
 `personalized-research-paper-deep-reading-skill` 是一个基于论文原文、按照预设个人思考逻辑讲解科研论文的 Codex Skill。
 
-它不是运行时学习系统，也不会从论文、用户笔记或对话反馈中自动推断和更新阅读习惯。用户的阅读顺序、关注重点、表达方式和证据约束已经固化在 Skill 中；实际使用后发现不足时，由维护者与用户讨论，再人工修改仓库规则。
+它将论文中的抽象方法描述转化为“为什么提出—如何运行—为何有效—怎样完成任务”的分阶段讲解，并通过原文证据定位约束解释边界。
 
 调用名称：`$personalized-research-paper-deep-reading-skill`
 
@@ -73,8 +73,6 @@
 - 使用简单自然的中文；
 - 原文未说明时主动承认；
 - 实验内容只服务于方法理解。
-
-Skill 执行时只读取这些规则，不修改它们。规则优化流程位于 Skill 之外：观察真实阅读结果 → 与用户讨论不足 → 人工修改并验证仓库。
 
 ## 安装
 
@@ -150,7 +148,6 @@ personalized-research-paper-deep-reading-skill/
 
 - 复杂 PDF 公式、双栏排版和方法图可能需要页面视觉核对。
 - 论文没有提供的信息无法恢复，Skill 只会暴露缺口。
-- 阅读规则不会自动适应新的反馈，需要维护者人工修改。
 - 相关阅读依赖当前可用的网页检索能力。
 
 ---
@@ -159,7 +156,7 @@ personalized-research-paper-deep-reading-skill/
 
 `personalized-research-paper-deep-reading-skill` is a Codex Skill that explains research papers from the original text through a predefined personal reasoning workflow.
 
-It is not a runtime learning system. It does not infer or update reading preferences from papers, user notes, or conversation feedback. The reading order, focus, explanation style, and evidence constraints are fixed in the repository and are revised manually after reviewing real outputs with the user.
+It converts abstract method descriptions into a staged explanation of why the method is proposed, how it runs, why it may work, and how it completes the task, with original-text evidence locators constraining every key claim.
 
 Invocation: `$personalized-research-paper-deep-reading-skill`
 
@@ -212,7 +209,3 @@ Place the complete directory at:
 ```text
 Use $personalized-research-paper-deep-reading-skill to read this paper. Establish the task coordinates and Introduction causal chain first, then explain the method step by step. Mark anything not stated by the paper.
 ```
-
-## Maintenance model
-
-The Skill reads a fixed profile from `references/reading-profile.json`. It never rewrites the profile during execution. Improvements follow an external maintenance loop: inspect real output, discuss deficiencies with the user, edit the repository manually, and rerun validation.
